@@ -2,10 +2,11 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import { homedir } from "node:os"
 import { join, resolve } from "node:path"
 import { catalog } from "./catalog"
-import { sheetSchema, type Sheet } from "./model"
+import { leadsSchema, sheetSchema, type Sheet } from "./model"
 
 const folder = resolve(process.env.SHOOTAREAS_NOTES_DIR ?? join(homedir(), ".local/share/shootareas"))
 const file = join(folder, "series.json")
+const leads = join(folder, "pistes.json")
 const read = (): Sheet =>
   existsSync(file) ? sheetSchema.parse(JSON.parse(readFileSync(file, "utf8"))) : { revision: 0, notes: {} }
 
@@ -82,6 +83,13 @@ Bun.serve({
       if (path === "/style.css") return send(css, "text/css")
       if (path === "/catalog") return send(encoded, "application/json")
       if (path === "/notes") return json(read())
+      if (path === "/pistes") {
+        try {
+          return json(existsSync(leads) ? leadsSchema.parse(JSON.parse(readFileSync(leads, "utf8"))) : {})
+        } catch {
+          return new Response(null, { status: 422 })
+        }
+      }
     }
     if (req.method === "PUT" && path === "/notes") {
       if (req.headers.get("origin") !== origin || req.headers.get("content-type") !== "application/json") {

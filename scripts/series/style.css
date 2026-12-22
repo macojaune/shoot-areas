@@ -382,8 +382,19 @@ h1 {
 .clue {
   font-size: 14px;
   background: #f8ecd0;
-  padding: 4px 12px;
+  padding: 10px 12px;
   margin: 12px 0;
+  flex-wrap: wrap;
+}
+.clue > span {
+  flex: 1 1 200px;
+  overflow-wrap: anywhere;
+}
+.lead-detail {
+  display: block;
+  font-weight: 400;
+  line-height: 1.5;
+  margin-top: 4px;
 }
 .clue button {
   margin-left: auto;

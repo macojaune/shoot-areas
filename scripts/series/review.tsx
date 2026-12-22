@@ -16,7 +16,7 @@ import {
   Maximize2,
 } from "lucide-react"
 import type { Catalog, Series } from "./catalog"
-import { type Note, type Sheet, asDraft, clues, emptyNote, pointOf } from "./model"
+import { type Leads, type Note, type Sheet, asDraft, clues, emptyNote, pointOf } from "./model"
 
 function download(value: unknown, name: string) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2)], { type: "application/json" }))
@@ -134,6 +134,27 @@ function Review({ library, initial }: { library: Catalog; initial: Sheet }) {
   const [zoom, setZoom] = useState<number | null>(null)
   const [expanded, expand] = useState(false)
   const [menu, showMenu] = useState(false)
+  const [leads, setLeads] = useState<Leads>({})
+  useEffect(() => {
+    let active = true
+    async function refresh() {
+      if (document.hidden) return
+      try {
+        const next = await load("/pistes")
+        if (active) setLeads(next)
+      } catch {
+        // A missing or malformed hint file must not interrupt note taking.
+      }
+    }
+    void refresh()
+    const timer = window.setInterval(refresh, 15000)
+    document.addEventListener("visibilitychange", refresh)
+    return () => {
+      active = false
+      clearInterval(timer)
+      document.removeEventListener("visibilitychange", refresh)
+    }
+  }, [])
   const dialog = useRef<HTMLDialogElement>(null)
   const pane = useRef<HTMLElement>(null)
   const years = Array.from(new Set(series.map((s) => s.date.slice(0, 4))))
@@ -155,7 +176,8 @@ function Review({ library, initial }: { library: Catalog; initial: Sheet }) {
   const spots = notes[current.slug] ?? [emptyNote()]
   const n = spots[slot] ?? spots[0]!
   const index = series.indexOf(current)
-  const clue = clues[current.slug]
+  const lead = n.access === "private" ? undefined : leads[current.slug + ":" + (slot + 1)]
+  const clue = n.access === "private" ? undefined : lead?.title || (slot === 0 && clues[current.slug])
   const point = pointOf(n.maps)
   const indexInFilter = filtered.indexOf(current)
   const quickPhotos = Array.from(
@@ -432,11 +454,18 @@ function Review({ library, initial }: { library: Catalog; initial: Sheet }) {
             {clue && (
               <div className="clue">
                 <MapPin />
-                <span>Piste à confirmer · {clue}</span>
+                <span>
+                  Piste à confirmer · {clue}
+                  {lead?.detail && <span className="lead-detail">{lead.detail}</span>}
+                </span>
                 {!n.title && (
                   <button
                     onClick={() => {
-                      update({ title: clue })
+                      update({
+                        title: clue,
+                        city: n.city || lead?.city || "",
+                        country: n.country || lead?.country || "",
+                      })
                       expand(true)
                     }}
                   >
@@ -462,13 +491,15 @@ function Review({ library, initial }: { library: Catalog; initial: Sheet }) {
               <button className="border" aria-expanded={expanded} onClick={() => expand(!expanded)}>
                 <MapPin /> Localiser et préparer <ChevronDown />
               </button>
-              <a
-                href={queryMap || point ? mapUrl : "https://www.google.com/maps"}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Google Maps <ExternalLink />
-              </a>
+              {n.access !== "private" && (
+                <a
+                  href={queryMap || point ? mapUrl : "https://www.google.com/maps"}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Google Maps <ExternalLink />
+                </a>
+              )}
             </div>
             {expanded && (
               <section className="details">

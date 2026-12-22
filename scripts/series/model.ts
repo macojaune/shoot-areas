@@ -26,6 +26,18 @@ export const sheetSchema = z.strictObject({
 export type Sheet = z.infer<typeof sheetSchema>
 export const emptyNote = () => noteSchema.parse({})
 
+// Local suggestions are separate from notes in progress.
+export const leadsSchema = z.record(
+  z.string().regex(/^[a-z0-9-]+:(?:[1-9]\d?|100)$/),
+  z.strictObject({
+    title: z.string().trim().min(1).max(200),
+    city: z.string().trim().max(120).default(""),
+    country: z.string().trim().max(120).default(""),
+    detail: z.string().trim().max(500).default(""),
+  })
+)
+export type Leads = z.infer<typeof leadsSchema>
+
 export function pointOf(text: string) {
   // A Maps /@... camera position is not the selected landmark.
   let input = text.trim()

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { asDraft, emptyNote, pointOf, sheetSchema } from "../scripts/series/model"
+import { asDraft, emptyNote, leadsSchema, pointOf, sheetSchema } from "../scripts/series/model"
 import { seriesDraft } from "../src/lib/series-draft"
 import { getSafeAuthRedirect } from "../src/lib/auth-redirect"
 
@@ -26,6 +26,16 @@ const note = {
   memory: "Note confidentielle",
   photos: ["sample"],
 }
+
+test("les pistes locales sont distinctes par lieu et ne fournissent ni note ni géolocalisation", () => {
+  const proposal = { title: "Parc" }
+  const leads = leadsSchema.parse({ "exemple:1": proposal, "exemple:2": { title: "Port" } })
+  expect(leads["exemple:2"]?.title).toBe("Port")
+  expect(leadsSchema.safeParse({ "exemple:0": proposal }).success).toBe(false)
+  for (const attr of ["memory", "latitude", "maps", "access", "state"]) {
+    expect(leadsSchema.safeParse({ "exemple:1": { ...proposal, [attr]: "x" } }).success).toBe(false)
+  }
+})
 
 test("les coordonnées du repère ont priorité sur le centre de la carte", () => {
   const selected = { latitude: "16.1", longitude: "-61.2" }
