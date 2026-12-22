@@ -1,4 +1,4 @@
-import type { LayerGroup, Map as LeafletMap, Marker, Popup } from "leaflet"
+import type { Map as LeafletMap, Marker, Point, Popup } from "leaflet"
 import "leaflet/dist/leaflet.css"
 import * as React from "react"
 import { createPortal } from "react-dom"
@@ -12,12 +12,14 @@ export type ExistingMapPlace = Pick<PlaceListItem,
   "id" | "title" | "slug" | "city" | "country" | "latitude" | "longitude"
 >
 
-function markerIcon(leaflet: LeafletModule, label?: string) {
+const markerSize = 36
+
+function markerIcon(leaflet: LeafletModule, label?: string, grouped = false) {
   return leaflet.divIcon({
-    className: "shootareas-map-marker",
+    className: grouped ? "shootareas-map-marker is-group" : "shootareas-map-marker",
     html: `<span>${label ?? "●"}</span>`,
-    iconSize: [36, 36],
-    iconAnchor: [18, 18],
+    iconSize: [markerSize, markerSize],
+    iconAnchor: [markerSize / 2, markerSize / 2],
   })
 }
 
@@ -201,7 +203,6 @@ function validCoordinates(latitude: number | null, longitude: number | null): bo
 export function InteractiveSpotMap({ places }: { places: PlaceListItem[] }) {
   const containerRef = React.useRef<HTMLDivElement | null>(null)
   const mapRef = React.useRef<LeafletMap | null>(null)
-  const markersRef = React.useRef<LayerGroup | null>(null)
   const leafletRef = React.useRef<LeafletModule | null>(null)
   const [isReady, setIsReady] = React.useState(false)
   const mappedPlaces = React.useMemo(
@@ -235,7 +236,6 @@ export function InteractiveSpotMap({ places }: { places: PlaceListItem[] }) {
       disposed = true
       mapRef.current?.remove()
       mapRef.current = null
-      markersRef.current = null
       leafletRef.current = null
       setIsReady(false)
     }
@@ -246,20 +246,7 @@ export function InteractiveSpotMap({ places }: { places: PlaceListItem[] }) {
     const leaflet = leafletRef.current
     if (!map || !leaflet) return
 
-    markersRef.current?.remove()
-    markersRef.current = null
     if (mappedPlaces.length === 0) return
-
-    const markers = leaflet.layerGroup().addTo(map)
-    mappedPlaces.forEach((place, index) => {
-      const marker = leaflet
-        .marker([place.latitude, place.longitude], { icon: markerIcon(leaflet, String(index + 1)) })
-        .addTo(markers)
-      marker.bindPopup(
-        `<strong>${escapeHtml(place.title)}</strong><br>${escapeHtml(place.city)}, ${escapeHtml(place.country)}<br><a href="/lieux/${encodeURIComponent(place.slug)}">Voir le spot</a>`
-      )
-    })
-    markersRef.current = markers
 
     if (mappedPlaces.length === 1) {
       const [place] = mappedPlaces
@@ -271,9 +258,47 @@ export function InteractiveSpotMap({ places }: { places: PlaceListItem[] }) {
       })
     }
 
+    const markers = leaflet.layerGroup().addTo(map)
+    const renderMarkers = () => {
+      markers.clearLayers()
+      // Cluster in screen pixels so zooming separates nearby spots. Keep the
+      // same spot numbers and anchor each group at a real location.
+      const groups: { point: Point; index: number; places: typeof mappedPlaces }[] = []
+      mappedPlaces.forEach((place, index) => {
+        const point = map.latLngToLayerPoint([place.latitude, place.longitude])
+        const group = groups.find((candidate) => candidate.point.distanceTo(point) < markerSize + 6)
+        if (group) group.places.push(place)
+        else groups.push({ point, index, places: [place] })
+      })
+
+      for (const group of groups) {
+        const [place] = group.places
+        if (!place) continue
+        const count = group.places.length
+        const grouped = count > 1
+        const title = grouped ? `${count} spots dans cette zone` : place.title
+        const marker = leaflet.marker([place.latitude, place.longitude], {
+          icon: markerIcon(leaflet, grouped ? String(count) : `#${group.index + 1}`, grouped),
+          title,
+        }).addTo(markers)
+        const content = grouped
+          ? group.places.map((spot) =>
+              `<a class="block border-t border-line/20 py-2" href="/lieux/${encodeURIComponent(spot.slug)}">${escapeHtml(spot.title)} · ${escapeHtml(spot.city)}</a>`
+            ).join("")
+          : `${escapeHtml(place.city)}, ${escapeHtml(place.country)}<br><a href="/lieux/${encodeURIComponent(place.slug)}">Voir le spot</a>`
+        marker.bindPopup(`<strong>${escapeHtml(title)}</strong><br>${content}`, {
+          maxHeight: 220,
+          maxWidth: Math.min(290, map.getSize().x - 70),
+          autoPanPaddingTopLeft: [8, 84],
+        })
+      }
+    }
+
+    renderMarkers()
+    map.on("zoomend", renderMarkers)
     return () => {
+      map.off("zoomend", renderMarkers)
       markers.remove()
-      if (markersRef.current === markers) markersRef.current = null
     }
   }, [isReady, mappedPlaces])
 

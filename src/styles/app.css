@@ -79,8 +79,6 @@
   }
 
   .shootareas-map-marker {
-    display: grid;
-    place-items: center;
     width: 36px;
     height: 36px;
     border: 2px solid var(--color-ink);
@@ -89,6 +87,21 @@
     color: var(--color-paper);
     font-weight: 800;
     box-shadow: 0 3px 0 rgb(23 23 23 / 0.24);
+  }
+
+  /* Leaflet sets display: block on the marker itself. */
+  .shootareas-map-marker > span {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .shootareas-map-marker.is-group {
+    background: var(--color-sun);
+    color: var(--color-ink);
+    box-shadow: 0 0 0 4px rgb(248 197 55 / 0.4);
   }
 
   .leaflet-container {

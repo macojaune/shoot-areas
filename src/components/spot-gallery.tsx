@@ -38,39 +38,54 @@ export function SpotGallery({ images, title }: { images: SpotImage[]; title: str
     return <p className="border-y border-line py-4 text-sm text-muted">Aucune photo publiée pour ce spot.</p>
   }
 
+  const first = photos[0]?.image
+  const sharedCredit = first && photos.length > 1 && photos.every(({ image }) =>
+    image.creditName === first.creditName && image.creditUrl === first.creditUrl
+  )
+
   return (
-    <div id="galerie" className="grid gap-6">
+    <div id="galerie" className="grid min-w-0 scroll-mt-5 gap-6 wrap-anywhere">
       {photos.length > 0 ? (
         <section aria-labelledby="gallery-title">
-          <h2 id="gallery-title" className="section-title mb-3 text-2xl">Photos du spot</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2 id="gallery-title" className="section-title text-2xl">Photos du spot</h2>
+            <span className="text-sm font-bold text-muted">{photos.length} photo{photos.length > 1 ? "s" : ""}</span>
+          </div>
+          <div className={photos.length === 2 || photos.length === 4
+            ? "grid grid-cols-2 gap-3"
+            : "grid grid-cols-3 gap-3"
+          }>
             {photos.map(({ image, src }, index) => (
-              <figure key={image.id} className={index === 0 ? "min-w-0 sm:col-span-2" : "min-w-0"}>
+              <figure key={image.id} className={photos.length === 1 ? "col-span-full min-w-0" : "min-w-0"}>
                 <button
                   type="button"
-                  className="group relative block w-full overflow-hidden border border-line bg-paper text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  className="group relative block w-full cursor-zoom-in overflow-hidden border border-line bg-paper text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                   aria-label={`Agrandir ${image.caption || `la photo ${index + 1} de ${title}`}`}
                   onClick={() => setSelectedImage({ image, src })}
                 >
                   <img
                     src={src}
                     alt={image.caption || title}
-                    className={index === 0 ? "aspect-[4/3] w-full object-cover sm:aspect-video" : "aspect-[4/3] w-full object-cover"}
-                    loading={index === 0 ? "eager" : "lazy"}
-                    fetchPriority={index === 0 ? "high" : undefined}
+                    className={photos.length === 1 ? "max-h-80 w-full object-contain" : "aspect-square w-full object-cover"}
+                    loading="lazy"
                     onError={() => markUnavailable(src)}
                   />
-                  <span className="absolute right-3 bottom-3 grid size-10 place-items-center border border-line bg-paper text-ink group-hover:bg-sun">
-                    <ZoomIn className="size-5" aria-hidden="true" />
+                  <span className="absolute right-2 bottom-2 grid size-7 place-items-center border border-line bg-sun text-ink opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100">
+                    <ZoomIn className="size-4" aria-hidden="true" />
                   </span>
                 </button>
-                <figcaption className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
-                  {image.caption ? <span className="font-semibold">{image.caption}</span> : null}
-                  <span className="text-muted"><PhotoCredit image={image} /></span>
-                </figcaption>
+                {image.caption || !sharedCredit ? (
+                  <figcaption className="mt-1.5 grid gap-1 text-sm">
+                    {image.caption ? <span className="font-semibold">{image.caption}</span> : null}
+                    {!sharedCredit ? <span className="text-xs text-muted"><PhotoCredit image={image} /></span> : null}
+                  </figcaption>
+                ) : null}
               </figure>
             ))}
           </div>
+          {sharedCredit ? (
+            <p className="mt-3 text-sm text-muted"><PhotoCredit image={first} plural /></p>
+          ) : null}
         </section>
       ) : null}
       {links.length > 0 ? (
@@ -154,10 +169,10 @@ export function SpotGallery({ images, title }: { images: SpotImage[]; title: str
   )
 }
 
-function PhotoCredit({ image }: { image: SpotImage }) {
+function PhotoCredit({ image, plural = false }: { image: SpotImage; plural?: boolean }) {
   return (
     <>
-      Photo de {image.creditUrl ? (
+      {plural ? "Photos de " : "Photo de "}{image.creditUrl ? (
         <a href={image.creditUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-ink">
           {image.creditName}
         </a>

@@ -61,7 +61,7 @@ function PlacePage() {
   const navUrl = navigationUrl(place.latitude, place.longitude)
 
   return (
-    <main className="mx-auto max-w-7xl px-5 py-8 lg:py-12">
+    <main className="mx-auto max-w-7xl px-5 pt-4 pb-12 lg:pt-6">
       <Button asChild variant="ghost">
         <Link to="/">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -69,9 +69,9 @@ function PlacePage() {
         </Link>
       </Button>
 
-      <header className="mt-6 grid gap-5">
-        <div className="space-y-3">
-          <h1 className="display-title wrap-break-word text-[clamp(2.6rem,7vw,4.5rem)]">
+      <header className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-x-8">
+        <div className="min-w-0 space-y-3">
+          <h1 className="display-title wrap-break-word text-[clamp(2.4rem,5vw,4rem)]">
             {place.title}
           </h1>
           <p className="flex items-start gap-2 text-lg font-semibold text-muted">
@@ -79,7 +79,7 @@ function PlacePage() {
             {[place.address, place.city, place.country].filter(Boolean).join(", ")}
           </p>
         </div>
-        <div className="grid gap-3">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 lg:col-span-2">
           <div className="flex flex-wrap items-center gap-2" aria-label="Localisation">
             <span className="mr-1 inline-flex items-center gap-1.5 text-sm font-bold text-muted">
               <MapPinned className="size-4" aria-hidden="true" />
@@ -118,18 +118,13 @@ function PlacePage() {
             </div>
           ) : null}
         </div>
-      </header>
-
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-8">
-        <SpotGallery key={place.id} images={place.images} title={place.title} />
-        <aside aria-label="Actions du spot" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+        <div className="flex flex-wrap items-center gap-3 empty:hidden lg:col-start-2 lg:row-start-1 lg:max-w-72 lg:justify-end lg:self-center">
           <FavoriteButton
             placeId={place.id}
             initialValue={place.isFavoritedByViewer}
-            className="w-full"
           />
           {navUrl ? (
-            <Button asChild size="lg" variant="secondary" className="w-full">
+            <Button asChild variant="secondary">
               <a
                 href={navUrl}
                 target="_blank"
@@ -148,52 +143,61 @@ function PlacePage() {
             </Button>
           ) : null}
 
-          <RatingSummary averageRating={place.averageRating} reviewCount={place.reviewCount} />
+          {place.reviewCount > 0 ? (
+            <RatingSummary averageRating={place.averageRating} reviewCount={place.reviewCount} />
+          ) : null}
+        </div>
+      </header>
+
+      <div className="mt-7 grid items-start gap-8 lg:grid-cols-[minmax(0,1.9fr)_minmax(21rem,1fr)] lg:gap-10">
+        <section aria-label="Informations du spot" className="grid min-w-0 gap-6 wrap-anywhere">
+          <Card className="grid gap-4 p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="section-title text-2xl">L’avis de l’éclaireur·euse</h2>
+              <ContributorIdentity contributor={place.creator} label="Éclaireur·euse" />
+            </div>
+            <p className="max-w-prose whitespace-pre-wrap text-lg leading-8">
+              {place.description}
+            </p>
+          </Card>
+
+          <Card className="grid gap-5 p-5 sm:p-6">
+            <dl className="flex flex-wrap justify-between gap-x-5 gap-y-3 border-b border-line pb-5 sm:justify-start sm:gap-x-12">
+              <Metric title="Accessibilité" value={`${place.accessibilityLevel}/5`} />
+              <Metric title="Affluence" value={`${place.crowdLevel}/5`} />
+              <Metric title="Type" value={place.isPublicPlace ? "Public" : "À vérifier"} />
+            </dl>
+            <InfoBlock title="Accès et terrain" content={place.accessNotes} />
+            <div className="grid gap-5 sm:grid-cols-2">
+              <InfoBlock title="Lumière" content={place.bestLight} />
+              <InfoBlock title="Meilleure période" content={place.bestPeriod} />
+            </div>
+          </Card>
+        </section>
+
+        <aside aria-label="Photos et sources du spot" className="min-w-0">
+          <SpotGallery key={place.id} images={place.images} title={place.title} />
         </aside>
       </div>
 
-      <section className="mt-8 grid max-w-5xl gap-6">
-        <Card className="grid gap-5 p-6">
-          <div className="flex flex-wrap items-start justify-between gap-5">
-            <h2 className="section-title text-2xl">L’avis de l’éclaireur·euse</h2>
-            <ContributorIdentity contributor={place.creator} label="Éclaireur·euse" />
-          </div>
-          <p className="max-w-prose whitespace-pre-wrap text-lg leading-8">
-            {place.description}
-          </p>
-        </Card>
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Metric title="Accessibilité" value={`${place.accessibilityLevel}/5`} />
-          <Metric title="Affluence" value={`${place.crowdLevel}/5`} />
-          <Metric title="Type" value={place.isPublicPlace ? "Public" : "À vérifier"} />
-          <Metric title="Lumière" value={place.bestLight || "Non précisé"} />
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <InfoBlock title="Accès et terrain" content={place.accessNotes} />
-          <InfoBlock title="Meilleure période" content={place.bestPeriod} />
-        </div>
-
+      <div className="mt-10 max-w-5xl">
         <SpotReviews
           placeId={place.id}
           reviews={place.reviews}
           averageRating={place.averageRating}
           reviewCount={place.reviewCount}
         />
-      </section>
+      </div>
     </main>
   )
 }
 
 function Metric({ title, value }: { title: string; value: string }) {
   return (
-    <Card className="p-4">
-      <p className="text-sm font-semibold uppercase tracking-normal text-muted">
-        {title}
-      </p>
-      <p className="section-title mt-3 break-words text-3xl">{value}</p>
-    </Card>
+    <div>
+      <dt className="text-sm font-semibold text-muted">{title}</dt>
+      <dd className="section-title mt-1 text-2xl">{value}</dd>
+    </div>
   )
 }
 
@@ -205,11 +209,11 @@ function InfoBlock({
   content: string | null
 }) {
   return (
-    <Card className="p-5">
+    <div>
       <h2 className="section-title text-xl">{title}</h2>
-      <p className="mt-3 whitespace-pre-wrap leading-7 text-muted">
+      <p className="mt-2 whitespace-pre-wrap leading-7 text-muted">
         {content || "Non précisé pour le moment."}
       </p>
-    </Card>
+    </div>
   )
 }
