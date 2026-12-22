@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router"
+import { createFileRoute, Link, notFound } from "@tanstack/react-router"
 import {
   ArrowLeft,
   Building2,
@@ -25,8 +25,18 @@ import { getPlaceBySlug } from "~/server/places"
 export const Route = createFileRoute("/lieux/$slug")({
   loader: async ({ params }) => {
     const place = await getPlaceBySlug({ data: { slug: params.slug } })
+    if (!place) throw notFound()
     return { place }
   },
+  notFoundComponent: () => (
+    <main className="mx-auto max-w-3xl px-5 py-16 text-center">
+      <h1 className="display-title text-5xl">Spot introuvable</h1>
+      <p className="mt-3 text-muted">Ce spot n'existe pas ou n'est plus publié.</p>
+      <Button asChild className="mt-8">
+        <Link to="/">Retour à l'accueil</Link>
+      </Button>
+    </main>
+  ),
   component: PlacePage,
 })
 
@@ -36,7 +46,6 @@ function PlacePage() {
 
   // Capture spot_viewed once when the component mounts (top of the funnel)
   React.useEffect(() => {
-    if (!place) return
     posthog.capture('spot_viewed', {
       spot_slug: place.slug,
       spot_country: place.country,
@@ -48,18 +57,6 @@ function PlacePage() {
     // We intentionally run this only once on mount — a pageview-style event
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-
-  if (!place) {
-    return (
-      <main className="mx-auto max-w-3xl px-5 py-16 text-center">
-        <h1 className="display-title text-5xl">Spot introuvable</h1>
-        <p className="mt-3 text-muted">Ce spot n'existe pas ou n'est plus publié.</p>
-        <Button asChild className="mt-8">
-          <Link to="/">Retour à l'accueil</Link>
-        </Button>
-      </main>
-    )
-  }
 
   const navUrl = navigationUrl(place.latitude, place.longitude)
 

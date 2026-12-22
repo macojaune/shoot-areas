@@ -22,6 +22,12 @@ Les images viennent du CDN public, sans copie des originaux dans Shootareas.
 - Le bouton Notes télécharge une copie **privée** de tout le carnet. Ne pas la partager
   ni l’ajouter au dépôt. En cas de conflit, conserver cette copie avant de recharger.
 
+Pour proposer un lieu pendant la saisie, écrire dans `pistes.json` à côté de
+`series.json`, sans modifier les notes. Le carnet relit ce fichier toutes les 15 secondes.
+La clé associe le slug au numéro du lieu à partir de 1. Exemple fictif
+`{"serie-test:1":{"title":"Parc exemple","city":"Commune","country":"Territoire","detail":"Entrée à confirmer."}}`.
+Seul « Reprendre » remplit les champs vides. Les pistes ne fixent aucune coordonnée.
+
 Voir [la modération](./ADMIN.md) et [le contact et les données fictives](./CONTACT.md).
 
 ## Stack
