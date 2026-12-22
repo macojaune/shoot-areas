@@ -2,6 +2,28 @@
 
 Annuaire MVP de lieux pour préparer des shootings photo, vidéo et contenus créatifs.
 
+## Repérages Macojaune
+
+Lancer `bun run series` sur le Mac et ouvrir [le carnet privé](http://127.0.0.1:3847/).
+Le catalogue est lu au démarrage depuis `origin/main` du dépôt Macojaune local.
+Pour l’actualiser, récupérer la branche de production dans ce dépôt, puis relancer
+la commande. `MACOJAUNE_REPO` et `MACOJAUNE_REF` permettent de changer le chemin
+et la révision. `bun run series --check` vérifie les séries publiées et le manifeste.
+Les images viennent du CDN public, sans copie des originaux dans Shootareas.
+
+- Les souvenirs et sélections sont enregistrés dans `~/.local/share/shootareas/series.json`
+  ou le répertoire `SHOOTAREAS_NOTES_DIR`. Le serveur écoute uniquement sur la boucle
+  locale. `bun run series --notes` permet à l’agent local de relire les notes.
+- Une série peut couvrir plusieurs lieux. Les pistes sont tirées des légendes et titres,
+  à confirmer sur place ou sur Maps. Un centre de carte n’est pas une position de lieu.
+- Après validation, télécharger la fiche du lieu et l’ouvrir dans le formulaire connecté
+  `/nouveau-lieu?import=serie`. Les notes privées restent sur le Mac. Les lieux privés
+  ne sont pas exportables. L’import préremplit un brouillon sans rien publier.
+- Le bouton Notes télécharge une copie **privée** de tout le carnet. Ne pas la partager
+  ni l’ajouter au dépôt. En cas de conflit, conserver cette copie avant de recharger.
+
+Voir [la modération](./ADMIN.md) et [le contact et les données fictives](./CONTACT.md).
+
 ## Stack
 
 - TanStack Start
@@ -78,7 +100,7 @@ le navigateur. Consulter `QA.md` pour les résultats et limites de la dernière 
 `bun run start` applique les migrations et les catégories puis démarre
 `node .output/server/index.mjs`. Ne pas remplacer ce démarrage par `db:push`.
 La branche de déploiement documentée est `develop` sur Coolify `vps2`, application
-`shootareas-web`, domaine `https://shootareas.marvinl.com`. Vérifier à chaque
+`shootareas-web`, domaine `https://dev-shootareas.marvinl.com`. Vérifier à chaque
 livraison la correspondance branche/commit/runtime ; une PR seule ne déploie pas.
 
 ## Analytics PostHog

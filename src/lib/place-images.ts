@@ -1,14 +1,14 @@
 import { isSocialUrl } from "~/components/spot-media"
-import type { PlaceListItem } from "~/server/places"
+import type { PlaceListItem, SpotImage } from "~/server/places"
+
+export function getSpotImageSource(image: Pick<SpotImage, "externalUrl" | "previewUrl">) {
+  return image.previewUrl || (isSocialUrl(image.externalUrl) ? null : image.externalUrl)
+}
 
 export function selectPlaceThumbnail(place: PlaceListItem) {
-  const candidates = place.images.filter(
-    (image) => image.previewUrl || !isSocialUrl(image.externalUrl)
-  )
-  if (candidates.length === 0) return null
-
-  const seed = `${place.id}:${place.images.length}`
-    .split("")
-    .reduce((total, character) => total + character.charCodeAt(0), 0)
-  return candidates[seed % candidates.length] ?? null
+  for (const image of place.images) {
+    const src = getSpotImageSource(image)
+    if (src) return { ...image, src }
+  }
+  return null
 }

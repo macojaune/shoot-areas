@@ -81,19 +81,18 @@ function getSocialMedia(url: string): SocialMedia | null {
 }
 
 export function isSocialUrl(url: string) {
+  return getSocialPlatformLabel(url) !== null
+}
+
+export function getSocialPlatformLabel(url: string) {
   try {
     const host = new URL(url).hostname.replace(/^www\./, "").toLowerCase()
-    return [
-      "instagram.com",
-      "tiktok.com",
-      "vm.tiktok.com",
-      "vt.tiktok.com",
-      "x.com",
-      "twitter.com",
-      "mobile.twitter.com",
-    ].includes(host)
+    if (host === "instagram.com") return platformLabel("instagram")
+    if (["tiktok.com", "vm.tiktok.com", "vt.tiktok.com"].includes(host)) return platformLabel("tiktok")
+    if (["x.com", "twitter.com", "mobile.twitter.com"].includes(host)) return platformLabel("x")
+    return null
   } catch {
-    return false
+    return null
   }
 }
 

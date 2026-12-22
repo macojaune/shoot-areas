@@ -131,10 +131,9 @@ export function SpotReviews({
               <p className="whitespace-pre-wrap leading-7">{review.content}</p>
               <ContributionObservations review={review} />
               {review.images.length > 0 ? (
-                <p className="text-sm font-semibold text-muted">
-                  {review.images.length} image{review.images.length > 1 ? "s" : ""} ajoutée
-                  {review.images.length > 1 ? "s" : ""} à la galerie.
-                </p>
+                <a href="#galerie" className="justify-self-start text-sm font-semibold underline underline-offset-2">
+                  Voir les ajouts à la galerie
+                </a>
               ) : null}
               <p className="text-sm font-semibold text-muted">
                 Publié le {formatReviewDate(review.createdAt)}
@@ -261,12 +260,15 @@ function ReviewForm({ placeId }: { placeId: number }) {
   const [isPublicPlace, setIsPublicPlace] = React.useState<boolean | null>(null)
   const [images, setImages] = React.useState([{ externalUrl: "", caption: "" }])
   const [uploadingIndex, setUploadingIndex] = React.useState<number | null>(null)
+  const activeOperation = React.useRef<"upload" | "submit" | null>(null)
   const [status, setStatus] = React.useState<"idle" | "submitting" | "success" | "error">(
     "idle"
   )
   const [message, setMessage] = React.useState("")
 
   async function uploadImage(index: number, file: File) {
+    if (activeOperation.current !== null) return
+    activeOperation.current = "upload"
     setUploadingIndex(index)
     setMessage("")
 
@@ -295,12 +297,15 @@ function ReviewForm({ placeId }: { placeId: number }) {
         error instanceof Error ? error.message : "L'image n'a pas pu être envoyée."
       )
     } finally {
+      activeOperation.current = null
       setUploadingIndex(null)
     }
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (activeOperation.current !== null) return
+    activeOperation.current = "submit"
     setStatus("submitting")
     setMessage("")
 
@@ -327,15 +332,17 @@ function ReviewForm({ placeId }: { placeId: number }) {
       setCrowdLevel(null)
       setIsPublicPlace(null)
       setImages([{ externalUrl: "", caption: "" }])
+      await router.invalidate()
       setStatus("success")
       setMessage("Ta contribution est publiée.")
-      await router.invalidate()
     } catch (error) {
       posthog.captureException(error)
       setStatus("error")
       setMessage(
         error instanceof Error ? error.message : "La contribution n'a pas pu être publiée."
       )
+    } finally {
+      activeOperation.current = null
     }
   }
 
@@ -435,8 +442,7 @@ function ReviewForm({ placeId }: { placeId: number }) {
         </div>
         <div className="grid gap-3">
           <div>
-            <h4 className="font-bold">Images de ton passage</h4>
-            <p className="text-sm text-muted">Elles rejoignent la galerie du spot avec ton profil.</p>
+            <h4 className="font-bold">Photos et publications de ton passage</h4>
           </div>
           {images.map((image, index) => (
             <div key={index} className="grid gap-3 border border-line bg-paper p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end">
@@ -447,6 +453,7 @@ function ReviewForm({ placeId }: { placeId: number }) {
                   type="url"
                   value={image.externalUrl}
                   placeholder="https://..."
+                  readOnly={uploadingIndex === index}
                   onChange={(event) =>
                     setImages((current) =>
                       current.map((currentImage, imageIndex) =>
@@ -476,14 +483,14 @@ function ReviewForm({ placeId }: { placeId: number }) {
                 />
               </div>
               <div className="flex gap-2">
-                <label className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 border border-line bg-surface px-3 text-sm font-bold transition hover:bg-sun">
+                <label className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 border border-line bg-surface px-3 text-sm font-bold transition hover:bg-sun has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 has-[:focus-visible]:outline-2">
                   <Upload className="size-4" aria-hidden="true" />
                   {uploadingIndex === index ? "Envoi..." : "Importer"}
                   <input
                     className="sr-only"
                     type="file"
                     accept="image/avif,image/jpeg,image/png,image/webp"
-                    disabled={uploadingIndex !== null}
+                    disabled={uploadingIndex !== null || status === "submitting"}
                     onChange={(event) => {
                       const file = event.target.files?.[0]
                       if (file) void uploadImage(index, file)
@@ -497,6 +504,7 @@ function ReviewForm({ placeId }: { placeId: number }) {
                     variant="ghost"
                     size="icon"
                     aria-label="Retirer cette image"
+                    disabled={uploadingIndex !== null || status === "submitting"}
                     onClick={() =>
                       setImages((current) => current.filter((_, imageIndex) => imageIndex !== index))
                     }
@@ -513,6 +521,7 @@ function ReviewForm({ placeId }: { placeId: number }) {
               variant="outline"
               size="sm"
               className="justify-self-start"
+              disabled={uploadingIndex !== null || status === "submitting"}
               onClick={() => setImages((current) => [...current, { externalUrl: "", caption: "" }])}
             >
               <Plus className="size-4" aria-hidden="true" />
@@ -529,9 +538,9 @@ function ReviewForm({ placeId }: { placeId: number }) {
             )}
             aria-live="polite"
           >
-            {message}
+            {uploadingIndex !== null ? "Envoi de la photo en cours. Tu pourras publier dès la fin de l’envoi." : message}
           </p>
-          <Button type="submit" disabled={status === "submitting"}>
+          <Button type="submit" disabled={status === "submitting" || uploadingIndex !== null}>
             {status === "submitting" ? "Publication..." : "Publier la contribution"}
           </Button>
         </div>

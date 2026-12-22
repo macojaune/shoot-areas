@@ -1,10 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { Tag } from "lucide-react"
+import { ArrowRight, Tag } from "lucide-react"
 import { Badge } from "~/components/ui/badge"
 import { Button } from "~/components/ui/button"
-import { Card } from "~/components/ui/card"
 import { PlaceCard } from "~/components/place-card"
 import { FeaturedSpot } from "~/components/featured-spot"
+import { selectPlaceThumbnail } from "~/lib/place-images"
 import {
   listCategories,
   listPlaces,
@@ -24,26 +24,33 @@ export const Route = createFileRoute("/")({
 function HomePage() {
   const { allPlaces, categories } = Route.useLoaderData()
   const recentPlaces = allPlaces.slice(0, 3)
+  const featuredPlace = recentPlaces.find(selectPlaceThumbnail) ?? recentPlaces[0]
+  const otherRecentPlaces = recentPlaces.filter((place) => place.id !== featuredPlace?.id)
 
   return (
     <main>
       <section className="border-b border-line bg-sun">
-        <div className="mx-auto grid max-w-7xl items-center gap-8 px-5 py-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14 lg:py-14">
+        <div className="mx-auto grid max-w-7xl items-center gap-8 px-5 py-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-12 lg:py-12">
           <div className="flex flex-col justify-center gap-6">
             <div className="space-y-4">
-              <h1 className="display-title max-w-3xl text-5xl md:text-7xl">
+              <h1 className="display-title max-w-3xl text-[clamp(2.6rem,7vw,4.5rem)]">
                 Trouve le spot de ton prochain shoot
               </h1>
-              <p className="max-w-2xl text-lg font-medium leading-8">
-                Des spots uniques pour tes photos, vidéos, tournages, contenus,
-                galeries et rendus créatifs. Avec les détails terrain qui font
-                gagner du temps avant de sortir le matériel.
+              <p className="max-w-xl text-lg font-medium leading-7">
+                Repère des lieux pour tes photos, vidéos et tournages. Vérifie
+                l’accès, la lumière et les conditions sur place avant de partir.
               </p>
             </div>
+            <Button asChild size="lg" className="self-start">
+              <Link to="/spots">
+                Explorer les spots
+                <ArrowRight className="button-arrow size-5" aria-hidden="true" />
+              </Link>
+            </Button>
           </div>
 
-          {recentPlaces[0] ? (
-            <FeaturedSpot key={recentPlaces[0].id} place={recentPlaces[0]} />
+          {featuredPlace ? (
+            <FeaturedSpot key={featuredPlace.id} place={featuredPlace} />
           ) : (
             <div className="border border-line bg-paper p-6 sm:p-8">
               <p className="section-title text-3xl">Le prochain spot à documenter peut être le tien.</p>
@@ -85,7 +92,18 @@ function HomePage() {
         </div>
       </section>
 
-      <section className="border-b border-line bg-ink text-paper">
+      {otherRecentPlaces.length > 0 ? (
+        <section className="mx-auto max-w-7xl px-5 py-12">
+          <h2 className="section-title mb-6 text-4xl">Autres spots récents</h2>
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {otherRecentPlaces.map((place) => (
+              <PlaceCard key={place.id} place={place} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      <section className="border-y border-line bg-ink text-paper">
         <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 md:grid-cols-2 md:py-18">
           <div>
             <h2 className="section-title text-3xl text-paper">Le rendu ne suffit pas.</h2>
@@ -105,51 +123,16 @@ function HomePage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-5 py-12">
-        <div className="mb-8 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+      <section className="bg-surface">
+        <div className="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-12 md:flex-row md:items-end md:justify-between">
           <div>
-            <h2 className="section-title text-4xl">Les spots récents</h2>
-            <p className="mt-2 text-muted">
-              Les trois derniers repérages publiés, toutes catégories confondues.
+            <h2 className="section-title text-4xl">Partager un repérage</h2>
+            <p className="mt-2 max-w-2xl text-muted">
+              Partage un lieu que tu connais et les détails utiles pour y préparer un shoot.
             </p>
           </div>
           <Button asChild variant="outline">
             <Link to="/nouveau-lieu">Ajouter un spot</Link>
-          </Button>
-        </div>
-
-        {recentPlaces.length > 0 ? (
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {recentPlaces.map((place) => (
-              <PlaceCard key={place.id} place={place} />
-            ))}
-          </div>
-        ) : (
-          <Card className="grid gap-4 p-8 text-center">
-            <h3 className="section-title text-3xl">Aucun spot publié</h3>
-            <p className="mx-auto max-w-2xl text-muted">
-              Le socle est prêt pour collecter les premiers spots. Le MVP publie
-              immédiatement les spots ajoutés par les utilisateurs connectés.
-            </p>
-            <div className="flex flex-wrap justify-center gap-2">
-              <Button asChild>
-                <Link to="/nouveau-lieu">Ajouter le premier spot</Link>
-              </Button>
-            </div>
-          </Card>
-        )}
-      </section>
-
-      <section className="border-t border-line bg-surface">
-        <div className="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-12 md:flex-row md:items-end md:justify-between">
-          <div>
-            <h2 className="section-title text-4xl">Trouver le bon décor</h2>
-            <p className="mt-2 max-w-2xl text-muted">
-              Parcours tous les spots, cherche une ambiance ou compare les retours de terrain avant ton prochain shoot.
-            </p>
-          </div>
-          <Button asChild variant="secondary">
-            <Link to="/spots">Voir tous les spots</Link>
           </Button>
         </div>
       </section>

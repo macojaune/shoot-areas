@@ -24,6 +24,21 @@ type ImageDraft = {
   caption: string
 }
 
+type PlaceDraft = {
+  title: string
+  description: string
+  country: string
+  city: string
+  address: string
+  latitude: string
+  longitude: string
+  accessNotes: string
+  bestLight: string
+  bestPeriod: string
+  images: ImageDraft[]
+  isPublicPlace: boolean
+}
+
 const emptyImage: ImageDraft = {
   externalUrl: "",
   creditName: "",
@@ -31,9 +46,11 @@ const emptyImage: ImageDraft = {
   caption: "",
 }
 
-function FieldError({ errors }: { errors: unknown[] }) {
+function FieldError({ name, errors }: { name: string; errors: unknown[] }) {
+  if (errors.length === 0) return null
+
   return (
-    <p className="min-h-5 text-sm leading-5 font-semibold text-clay" aria-live="polite">
+    <p id={`${name}-error`} className="text-sm leading-5 font-semibold text-red-800" aria-live="polite">
       {errors.map((error) => String(error)).join(", ")}
     </p>
   )
@@ -43,10 +60,12 @@ export function PlaceForm({
   categories,
   contributorProfile,
   existingPlaces,
+  initialDraft,
 }: {
   categories: Category[]
   contributorProfile: ContributorProfile
   existingPlaces: ExistingMapPlace[]
+  initialDraft?: PlaceDraft
 }) {
   const router = useRouter()
   const posthog = usePostHog()
@@ -61,37 +80,53 @@ export function PlaceForm({
     }),
     [contributorProfile.creditName, contributorProfile.creditUrl]
   )
-  const [images, setImages] = React.useState<ImageDraft[]>(() => [imageDraft()])
+  const [images, setImages] = React.useState<ImageDraft[]>(() =>
+    initialDraft?.images.length ? initialDraft.images : [imageDraft()]
+  )
   const [submitError, setSubmitError] = React.useState<string | null>(null)
   const [uploadError, setUploadError] = React.useState<string | null>(null)
   const [uploadingImageIndex, setUploadingImageIndex] = React.useState<number | null>(
     null
   )
+  const uploadInProgress = React.useRef(false)
   const [locationStatus, setLocationStatus] = React.useState<
     "idle" | "locating" | "success" | "error"
   >("idle")
   const [locationMessage, setLocationMessage] = React.useState("")
   const [selectedCommune, setSelectedCommune] = React.useState<Commune | null>(null)
   const fileInputs = React.useRef<Record<number, HTMLInputElement | null>>({})
+  const formElement = React.useRef<HTMLFormElement>(null)
+  const draftCountry = initialDraft?.country.trim() ?? "Guadeloupe"
+  const knownTerritory = territories.some((territory) => territory !== "Autre" && territory === draftCountry)
 
   const form = useForm({
     defaultValues: {
-      title: "",
-      description: "",
-      country: "Guadeloupe",
-      customCountry: "",
-      city: "",
-      address: "",
-      latitude: "",
-      longitude: "",
-      accessNotes: "",
-      bestLight: "",
-      bestPeriod: "",
+      title: initialDraft?.title ?? "",
+      description: initialDraft?.description ?? "",
+      country: knownTerritory ? draftCountry : "Autre",
+      customCountry: knownTerritory ? "" : draftCountry,
+      city: initialDraft?.city ?? "",
+      address: initialDraft?.address ?? "",
+      latitude: initialDraft?.latitude ?? "",
+      longitude: initialDraft?.longitude ?? "",
+      accessNotes: initialDraft?.accessNotes ?? "",
+      bestLight: initialDraft?.bestLight ?? "",
+      bestPeriod: initialDraft?.bestPeriod ?? "",
       accessibilityLevel: 3,
       crowdLevel: 3,
-      isPublicPlace: true,
+      isPublicPlace: initialDraft?.isPublicPlace ?? true,
+    },
+    onSubmitInvalid: async ({ formApi }) => {
+      // TanStack Form can reject a second attempt before revalidating all fields.
+      await formApi.validateAllFields("submit")
+      requestAnimationFrame(() => {
+        const firstInvalid = formElement.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
+        firstInvalid?.focus({ preventScroll: true })
+        firstInvalid?.scrollIntoView({ block: "center" })
+      })
     },
     onSubmit: async ({ value }) => {
+      if (uploadInProgress.current) return
       setSubmitError(null)
 
       const { customCountry, ...placeValues } = value
@@ -176,6 +211,8 @@ export function PlaceForm({
   }
 
   async function uploadImage(index: number, file: File) {
+    if (uploadInProgress.current || form.state.isSubmitting) return
+    uploadInProgress.current = true
     setUploadError(null)
     setUploadingImageIndex(index)
 
@@ -208,16 +245,20 @@ export function PlaceForm({
         error instanceof Error ? error.message : "L'image n'a pas pu être envoyée."
       )
     } finally {
+      uploadInProgress.current = false
       setUploadingImageIndex(null)
     }
   }
 
   return (
     <form
+      ref={formElement}
       className="grid gap-6"
       onSubmit={(event) => {
         event.preventDefault()
         event.stopPropagation()
+        if (uploadInProgress.current || form.state.isSubmitting) return
+        setSubmitError(null)
         void form.handleSubmit()
       }}
     >
@@ -226,7 +267,7 @@ export function PlaceForm({
           name="title"
           validators={{
             onChange: ({ value }) =>
-              value.trim().length >= 3 ? undefined : "Nom trop court",
+              value.trim().length >= 3 ? undefined : "Saisis un nom d’au moins 3 caractères.",
           }}
         >
           {(field) => (
@@ -237,10 +278,12 @@ export function PlaceForm({
                 name={field.name}
                 value={field.state.value}
                 placeholder="Sous le pont de l'Alliance"
+                aria-invalid={field.state.meta.errors.length > 0}
+                aria-describedby={field.state.meta.errors.length ? `${field.name}-error` : undefined}
                 onBlur={field.handleBlur}
                 onChange={(event) => field.handleChange(event.target.value)}
               />
-              <FieldError errors={field.state.meta.errors} />
+              <FieldError name={field.name} errors={field.state.meta.errors} />
             </div>
           )}
         </form.Field>
@@ -268,7 +311,6 @@ export function PlaceForm({
                     </option>
                   ))}
                 </select>
-                <FieldError errors={field.state.meta.errors} />
               </div>
             )}
           </form.Field>
@@ -276,7 +318,7 @@ export function PlaceForm({
             name="city"
             validators={{
               onChange: ({ value }) =>
-                value.trim().length >= 2 ? undefined : "Ville requise",
+                value.trim().length >= 2 ? undefined : "Saisis au moins 2 caractères pour la commune.",
             }}
           >
             {(field) => (
@@ -288,6 +330,7 @@ export function PlaceForm({
                       key={territory}
                       territory={territory}
                       value={field.state.value}
+                      errorId={field.state.meta.errors.length ? `${field.name}-error` : undefined}
                       onBlur={field.handleBlur}
                       onChange={(value) => {
                         field.handleChange(value)
@@ -297,7 +340,7 @@ export function PlaceForm({
                     />
                   )}
                 </form.Subscribe>
-                <FieldError errors={field.state.meta.errors} />
+                <FieldError name={field.name} errors={field.state.meta.errors} />
               </div>
             )}
           </form.Field>
@@ -309,8 +352,10 @@ export function PlaceForm({
               <form.Field
                 name="customCountry"
                 validators={{
-                  onChange: ({ value }) =>
-                    value.trim().length >= 2 ? undefined : "Territoire requis",
+                  onChange: ({ value, fieldApi }) =>
+                    fieldApi.form.state.values.country !== "Autre" || value.trim().length >= 2
+                      ? undefined
+                      : "Saisis au moins 2 caractères pour le territoire.",
                 }}
               >
                 {(field) => (
@@ -321,10 +366,12 @@ export function PlaceForm({
                       name={field.name}
                       value={field.state.value}
                       placeholder="Par exemple : Dominique"
+                      aria-invalid={field.state.meta.errors.length > 0}
+                      aria-describedby={field.state.meta.errors.length ? `${field.name}-error` : undefined}
                       onBlur={field.handleBlur}
                       onChange={(event) => field.handleChange(event.target.value)}
                     />
-                    <FieldError errors={field.state.meta.errors} />
+                    <FieldError name={field.name} errors={field.state.meta.errors} />
                   </div>
                 )}
               </form.Field>
@@ -451,7 +498,7 @@ export function PlaceForm({
             onChange: ({ value }) =>
               value.trim().length >= 40
                 ? undefined
-                : "Ajoute au moins quelques détails utiles",
+                : "Décris le spot et ses usages en au moins 40 caractères.",
           }}
         >
           {(field) => (
@@ -462,10 +509,12 @@ export function PlaceForm({
                 name={field.name}
                 value={field.state.value}
                 placeholder="Décris le rendu possible, l'ambiance, les précautions, les horaires à viser, les choses à éviter..."
+                aria-invalid={field.state.meta.errors.length > 0}
+                aria-describedby={field.state.meta.errors.length ? `${field.name}-error` : undefined}
                 onBlur={field.handleBlur}
                 onChange={(event) => field.handleChange(event.target.value)}
               />
-              <FieldError errors={field.state.meta.errors} />
+              <FieldError name={field.name} errors={field.state.meta.errors} />
             </div>
           )}
         </form.Field>
@@ -607,7 +656,7 @@ export function PlaceForm({
         <p className="text-sm leading-6 text-muted">
           Colle une URL ou importe une image. Le crédit du profil est déjà prérempli.
         </p>
-        {uploadError ? <p className="font-semibold text-clay">{uploadError}</p> : null}
+        {uploadError ? <p role="alert" className="font-semibold text-red-800">{uploadError}</p> : null}
         {images.map((image, index) => (
           <div
             key={index}
@@ -620,7 +669,7 @@ export function PlaceForm({
                   type="button"
                   size="sm"
                   variant="outline"
-                  disabled={uploadingImageIndex === index}
+                  disabled={uploadingImageIndex !== null}
                   onClick={() => fileInputs.current[index]?.click()}
                 >
                   <Upload className="h-4 w-4" aria-hidden="true" />
@@ -631,6 +680,7 @@ export function PlaceForm({
                 id={`image-${index}`}
                 value={image.externalUrl}
                 placeholder="https://..."
+                readOnly={uploadingImageIndex === index}
                 onChange={(event) =>
                   updateImage(index, "externalUrl", event.target.value)
                 }
@@ -641,7 +691,8 @@ export function PlaceForm({
                 }}
                 type="file"
                 accept="image/avif,image/jpeg,image/png,image/webp"
-                className="sr-only"
+                hidden
+                disabled={uploadingImageIndex !== null}
                 onChange={(event) => {
                   const file = event.target.files?.[0]
                   event.target.value = ""
@@ -687,6 +738,7 @@ export function PlaceForm({
                 type="button"
                 variant="ghost"
                 className="justify-self-start"
+                disabled={uploadingImageIndex !== null}
                 onClick={() =>
                   setImages((current) =>
                     current.filter((_, imageIndex) => imageIndex !== index)
@@ -703,6 +755,7 @@ export function PlaceForm({
           type="button"
           variant="outline"
           className="justify-self-start"
+          disabled={uploadingImageIndex !== null}
           onClick={() => setImages((current) => [...current, imageDraft()])}
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
@@ -711,28 +764,28 @@ export function PlaceForm({
       </Card>
 
       {submitError ? (
-        <p className="border border-clay bg-clay/10 p-4 font-semibold text-clay">
+        <p role="alert" className="border border-clay bg-clay/10 p-4 font-semibold text-red-800">
           {submitError}
         </p>
       ) : null}
 
-      <form.Subscribe
-        selector={(state) => ({
-          canSubmit: state.canSubmit,
-          isSubmitting: state.isSubmitting,
-        })}
-      >
-        {(state) => (
-          <Button
-            type="submit"
-            size="lg"
-            disabled={!state.canSubmit || state.isSubmitting}
-            className="w-full md:w-auto md:justify-self-end"
-          >
-            {state.isSubmitting ? "Publication..." : "Publier le spot"}
-          </Button>
-        )}
-      </form.Subscribe>
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        <p role="status" className="grow text-sm text-muted">
+          {uploadingImageIndex !== null ? "Envoi de la photo en cours. Tu pourras publier dès la fin de l’envoi." : ""}
+        </p>
+        <form.Subscribe selector={(state) => state.isSubmitting}>
+          {(isSubmitting) => (
+            <Button
+              type="submit"
+              size="lg"
+              disabled={isSubmitting || uploadingImageIndex !== null}
+              className="w-full md:w-auto"
+            >
+              {isSubmitting ? "Publication..." : "Publier le spot"}
+            </Button>
+          )}
+        </form.Subscribe>
+      </div>
     </form>
   )
 }

@@ -38,7 +38,6 @@ export const Route = createRootRoute({
   }),
   component: RootComponent,
   notFoundComponent: () => (
-    <RootDocument>
       <main className="mx-auto max-w-3xl px-5 py-20 text-center">
         <h1 className="display-title text-5xl">Spot introuvable</h1>
         <p className="mt-4 text-muted">Cette page n'existe pas encore.</p>
@@ -46,7 +45,6 @@ export const Route = createRootRoute({
           <Link to="/">Retour à l'accueil</Link>
         </Button>
       </main>
-    </RootDocument>
   ),
 })
 
@@ -98,6 +96,9 @@ function RootDocument({ children }: { children: React.ReactNode }) {
                   <span className="brand-mark truncate">Shootareas</span>
                 </Link>
                 <nav aria-label="Navigation principale" className="flex items-center gap-2">
+                  <Link to="/spots" className="hidden px-3 py-2 font-bold hover:underline sm:inline-flex">
+                    Explorer les spots
+                  </Link>
                   <Button asChild variant="secondary" className="whitespace-nowrap px-3 text-sm sm:px-4 sm:text-base">
                     <Link to="/nouveau-lieu">Ajouter un spot</Link>
                   </Button>
@@ -126,6 +127,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
                     <Link to="/">Accueil</Link>
                     <Link to="/nouveau-lieu">Ajouter un spot</Link>
                     <Link to="/a-propos">À propos</Link>
+                    <Link to="/contact">Contact</Link>
                     <Link to="/mentions-legales">Mentions légales</Link>
                   </nav>
                   <p className="brand-mark order-1 text-center text-3xl md:order-2 md:text-4xl">

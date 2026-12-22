@@ -1,13 +1,22 @@
-import { ExternalLink, ImageOff, X } from "lucide-react"
+import { ExternalLink, X, ZoomIn } from "lucide-react"
 import * as React from "react"
-import { isSocialUrl } from "~/components/spot-media"
+import { getSocialPlatformLabel } from "~/components/spot-media"
 import { Button } from "~/components/ui/button"
-import { Card } from "~/components/ui/card"
+import { getSpotImageSource } from "~/lib/place-images"
 import type { SpotImage } from "~/server/places"
 
 export function SpotGallery({ images, title }: { images: SpotImage[]; title: string }) {
-  const [selectedImage, setSelectedImage] = React.useState<SpotImage | null>(null)
+  const [selectedImage, setSelectedImage] = React.useState<{ image: SpotImage; src: string } | null>(null)
+  const [failedSources, setFailedSources] = React.useState<Set<string>>(() => new Set())
   const dialogRef = React.useRef<HTMLDialogElement>(null)
+  const photos = []
+  const links = []
+
+  for (const image of images) {
+    const src = getSpotImageSource(image)
+    if (src && !failedSources.has(src)) photos.push({ image, src })
+    else links.push(image)
+  }
 
   React.useEffect(() => {
     const dialog = dialogRef.current
@@ -21,33 +30,96 @@ export function SpotGallery({ images, title }: { images: SpotImage[]; title: str
     }
   }, [selectedImage])
 
+  function markUnavailable(src: string) {
+    setFailedSources((current) => new Set(current).add(src))
+  }
+
+  if (images.length === 0) {
+    return <p className="border-y border-line py-4 text-sm text-muted">Aucune photo publiée pour ce spot.</p>
+  }
+
   return (
-    <>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {images.map((image) => (
-          <GalleryTile key={image.id} image={image} title={title} onOpen={setSelectedImage} />
-        ))}
-      </div>
-        <dialog
-          ref={dialogRef}
-          className="fixed inset-0 m-auto max-h-[calc(100dvh-2.5rem)] w-[calc(100%-2.5rem)] max-w-5xl overflow-auto bg-surface p-0 text-ink backdrop:bg-ink/85"
-          aria-label={`Agrandissement de ${selectedImage?.caption || title}`}
-          onCancel={() => setSelectedImage(null)}
-          onClose={() => setSelectedImage(null)}
-          onClick={(event) => {
-            if (event.target !== event.currentTarget) return
-            const bounds = event.currentTarget.getBoundingClientRect()
-            if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) {
-              setSelectedImage(null)
-            }
-          }}
-        >
-          {selectedImage ? (
-          <div
-            className="grid gap-3 p-4 md:p-5"
-          >
+    <div id="galerie" className="grid gap-6">
+      {photos.length > 0 ? (
+        <section aria-labelledby="gallery-title">
+          <h2 id="gallery-title" className="section-title mb-3 text-2xl">Photos du spot</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {photos.map(({ image, src }, index) => (
+              <figure key={image.id} className={index === 0 ? "min-w-0 sm:col-span-2" : "min-w-0"}>
+                <button
+                  type="button"
+                  className="group relative block w-full overflow-hidden border border-line bg-paper text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  aria-label={`Agrandir ${image.caption || `la photo ${index + 1} de ${title}`}`}
+                  onClick={() => setSelectedImage({ image, src })}
+                >
+                  <img
+                    src={src}
+                    alt={image.caption || title}
+                    className={index === 0 ? "aspect-[4/3] w-full object-cover sm:aspect-video" : "aspect-[4/3] w-full object-cover"}
+                    loading={index === 0 ? "eager" : "lazy"}
+                    fetchPriority={index === 0 ? "high" : undefined}
+                    onError={() => markUnavailable(src)}
+                  />
+                  <span className="absolute right-3 bottom-3 grid size-10 place-items-center border border-line bg-paper text-ink group-hover:bg-sun">
+                    <ZoomIn className="size-5" aria-hidden="true" />
+                  </span>
+                </button>
+                <figcaption className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
+                  {image.caption ? <span className="font-semibold">{image.caption}</span> : null}
+                  <span className="text-muted"><PhotoCredit image={image} /></span>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+      ) : null}
+      {links.length > 0 ? (
+        <section aria-labelledby="gallery-links-title">
+          <h2 id="gallery-links-title" className="section-title mb-3 text-2xl">Publications et sources</h2>
+          <ul className="divide-y divide-line border-y border-line">
+            {links.map((image) => {
+              const platform = getSocialPlatformLabel(image.externalUrl)
+              return (
+                <li key={image.id}>
+                  <a
+                    href={image.externalUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center justify-between gap-4 px-3 py-3 hover:bg-sun/25 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
+                  >
+                    <span className="min-w-0">
+                      <span className="block wrap-break-word font-bold">
+                        {platform ? `Voir sur ${platform}` : "Ouvrir la source"}
+                      </span>
+                      <span className="block wrap-break-word text-sm text-muted">
+                        {image.caption ? `${image.caption} · ` : ""}{image.creditName}
+                      </span>
+                    </span>
+                    <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
+                  </a>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ) : null}
+      <dialog
+        ref={dialogRef}
+        className="fixed inset-0 m-auto max-h-[calc(100dvh-2.5rem)] w-[calc(100%-2.5rem)] max-w-5xl overflow-auto bg-surface p-0 text-ink backdrop:bg-ink/85"
+        aria-label={`Agrandissement de ${selectedImage?.image.caption || title}`}
+        onCancel={() => setSelectedImage(null)}
+        onClick={(event) => {
+          if (event.target !== event.currentTarget) return
+          const bounds = event.currentTarget.getBoundingClientRect()
+          if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) {
+            setSelectedImage(null)
+          }
+        }}
+      >
+        {selectedImage ? (
+          <div className="grid gap-3 p-4 md:p-5">
             <div className="flex items-center justify-between gap-4">
-              <p className="min-w-0 truncate font-bold">{selectedImage.caption || title}</p>
+              <p className="min-w-0 wrap-break-word font-bold">{selectedImage.image.caption || title}</p>
               <Button
                 type="button"
                 variant="ghost"
@@ -59,75 +131,37 @@ export function SpotGallery({ images, title }: { images: SpotImage[]; title: str
               </Button>
             </div>
             <img
-              src={selectedImage.previewUrl || selectedImage.externalUrl}
-              alt={selectedImage.caption || title}
+              src={selectedImage.src}
+              alt={selectedImage.image.caption || title}
               className="max-h-[70vh] w-full object-contain"
             />
             <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-              <span className="font-semibold text-muted">Par {selectedImage.creditName}</span>
+              <span className="text-muted"><PhotoCredit image={selectedImage.image} /></span>
               <a
-                href={selectedImage.externalUrl}
+                href={selectedImage.image.externalUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 font-bold text-clay hover:text-ink"
+                className="inline-flex items-center gap-2 font-bold underline underline-offset-2"
               >
                 Voir l’original
                 <ExternalLink className="size-4" aria-hidden="true" />
               </a>
             </div>
           </div>
-          ) : null}
-        </dialog>
-    </>
+        ) : null}
+      </dialog>
+    </div>
   )
 }
 
-function GalleryTile({
-  image,
-  title,
-  onOpen,
-}: {
-  image: SpotImage
-  title: string
-  onOpen: (image: SpotImage) => void
-}) {
-  const hasPreview = Boolean(image.previewUrl || !isSocialUrl(image.externalUrl))
-
-  if (!hasPreview) {
-    return (
-      <Card className="flex aspect-[4/3] flex-col justify-between p-4">
-        <ImageOff className="size-6 text-muted" aria-hidden="true" />
-        <div className="grid gap-2">
-          <p className="text-sm font-bold">Publication externe</p>
-          <a
-            href={image.externalUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-2 text-sm font-bold text-clay hover:text-ink"
-          >
-            Ouvrir le post
-            <ExternalLink className="size-4" aria-hidden="true" />
-          </a>
-        </div>
-      </Card>
-    )
-  }
-
+function PhotoCredit({ image }: { image: SpotImage }) {
   return (
-    <button
-      type="button"
-      className="group relative aspect-[4/3] overflow-hidden border border-line bg-paper text-left outline-none focus-visible:ring-2 focus-visible:ring-sun"
-      onClick={() => onOpen(image)}
-    >
-      <img
-        src={image.previewUrl || image.externalUrl}
-        alt={image.caption || title}
-        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-        loading="lazy"
-      />
-      <span className="absolute inset-x-0 bottom-0 bg-ink/85 px-3 py-2 text-sm font-bold text-paper opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-        {image.caption || `Voir l’image de ${image.creditName}`}
-      </span>
-    </button>
+    <>
+      Photo de {image.creditUrl ? (
+        <a href={image.creditUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-ink">
+          {image.creditName}
+        </a>
+      ) : image.creditName}
+    </>
   )
 }

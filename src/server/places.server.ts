@@ -1,4 +1,4 @@
-import { desc, eq, inArray, sql } from "drizzle-orm"
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm"
 import { getPostHogClient } from "~/utils/posthog-server"
 import { slugify } from "~/lib/utils"
 import {
@@ -78,7 +78,7 @@ export async function hydratePlaces(rows: Place[]): Promise<PlaceListItem[]> {
       .select({ image: placeReviewImages, review: placeReviews })
       .from(placeReviewImages)
       .innerJoin(placeReviews, eq(placeReviews.id, placeReviewImages.reviewId))
-      .where(inArray(placeReviews.placeId, placeIds))
+      .where(and(inArray(placeReviews.placeId, placeIds), isNull(placeReviews.hiddenAt)))
       .orderBy(desc(placeReviews.createdAt), placeReviewImages.sortOrder),
     db
       .select({
@@ -121,6 +121,7 @@ export async function listPlacesHandler(filters: ListPlacesFilter = {}) {
   const rows = await db
     .select()
     .from(places)
+    .where(isNull(places.hiddenAt))
     .orderBy(desc(places.createdAt), desc(places.id))
 
   const hydratedPlaces = await hydratePlaces(rows)
@@ -151,6 +152,7 @@ export async function listPlacesHandler(filters: ListPlacesFilter = {}) {
         average: sql<number>`avg(${placeReviews.rating})`,
       })
       .from(placeReviews)
+      .where(isNull(placeReviews.hiddenAt))
       .groupBy(placeReviews.placeId)
     const ratings = new Map(ratingRows.map((row) => [row.placeId, Number(row.average)]))
     return filteredPlaces.sort((left, right) => (ratings.get(right.id) ?? 0) - (ratings.get(left.id) ?? 0))
@@ -167,7 +169,7 @@ export async function getPlaceBySlugHandler(data: { slug: string }) {
   const rows = await db
     .select()
     .from(places)
-    .where(eq(places.slug, data.slug))
+    .where(and(eq(places.slug, data.slug), isNull(places.hiddenAt)))
     .limit(1)
 
   const [place] = await hydratePlaces(rows)
@@ -178,13 +180,13 @@ export async function getPlaceBySlugHandler(data: { slug: string }) {
     db
       .select()
       .from(placeReviews)
-      .where(eq(placeReviews.placeId, place.id))
+      .where(and(eq(placeReviews.placeId, place.id), isNull(placeReviews.hiddenAt)))
       .orderBy(desc(placeReviews.createdAt)),
     db
       .select({ image: placeReviewImages, review: placeReviews })
       .from(placeReviewImages)
       .innerJoin(placeReviews, eq(placeReviews.id, placeReviewImages.reviewId))
-      .where(eq(placeReviews.placeId, place.id))
+      .where(and(eq(placeReviews.placeId, place.id), isNull(placeReviews.hiddenAt)))
       .orderBy(placeReviewImages.sortOrder),
   ])
   const contributors = await getContributorProfilesForUsers([
@@ -317,19 +319,23 @@ export async function createPlaceHandler(data: CreatePlaceInput) {
   return insertedPlace
 }
 
+async function requireVisiblePlace(placeId: number, database: Pick<typeof db, "select">) {
+  const [place] = await database
+    .select({ id: places.id })
+    .from(places)
+    .where(and(eq(places.id, placeId), isNull(places.hiddenAt)))
+    .limit(1)
+
+  if (!place) throw new Error("Ce spot n'existe plus.")
+}
+
 export async function createSpotReviewHandler(data: CreateSpotReviewInput) {
   const { isAuthenticated, userId } = await getOptionalAuth()
   if (!isAuthenticated || !userId) {
     throw new Error("Connexion requise pour publier un avis.")
   }
 
-  const [place] = await db
-    .select({ id: places.id })
-    .from(places)
-    .where(eq(places.id, data.placeId))
-    .limit(1)
-
-  if (!place) throw new Error("Ce spot n'existe plus.")
+  await requireVisiblePlace(data.placeId, db)
 
   const [existingReview] = await db
     .select({ id: placeReviews.id })
@@ -358,6 +364,7 @@ export async function createSpotReviewHandler(data: CreateSpotReviewInput) {
   )
 
   const review = await db.transaction(async (transaction) => {
+    await requireVisiblePlace(data.placeId, transaction)
     const [insertedReview] = await transaction
       .insert(placeReviews)
       .values({
@@ -418,33 +425,28 @@ async function requireCurrentUserId() {
 
 export async function togglePlaceFavoriteHandler(data: { placeId: number }) {
   const userId = await requireCurrentUserId()
-  const [place] = await db
-    .select({ id: places.id })
-    .from(places)
-    .where(eq(places.id, data.placeId))
-    .limit(1)
+  return db.transaction(async (transaction) => {
+    await requireVisiblePlace(data.placeId, transaction)
+    const [existingFavorite] = await transaction
+      .select({ id: placeFavorites.id })
+      .from(placeFavorites)
+      .where(and(
+        eq(placeFavorites.placeId, data.placeId),
+        eq(placeFavorites.createdByClerkId, userId),
+      ))
+      .limit(1)
 
-  if (!place) throw new Error("Ce spot n'existe plus.")
+    if (existingFavorite) {
+      await transaction.delete(placeFavorites).where(eq(placeFavorites.id, existingFavorite.id))
+      return { isFavorite: false }
+    }
 
-  const [existingFavorite] = await db
-    .select({ id: placeFavorites.id })
-    .from(placeFavorites)
-    .where(
-      sql`${placeFavorites.placeId} = ${data.placeId} and ${placeFavorites.createdByClerkId} = ${userId}`
-    )
-    .limit(1)
-
-  if (existingFavorite) {
-    await db.delete(placeFavorites).where(eq(placeFavorites.id, existingFavorite.id))
-    return { isFavorite: false }
-  }
-
-  await db.insert(placeFavorites).values({
-    placeId: data.placeId,
-    createdByClerkId: userId,
+    await transaction.insert(placeFavorites).values({
+      placeId: data.placeId,
+      createdByClerkId: userId,
+    })
+    return { isFavorite: true }
   })
-
-  return { isFavorite: true }
 }
 
 export async function getProfileDashboardHandler(): Promise<ProfileDashboard> {
@@ -453,18 +455,23 @@ export async function getProfileDashboardHandler(): Promise<ProfileDashboard> {
     db
       .select()
       .from(places)
-      .where(eq(places.createdByClerkId, userId))
+      .where(and(eq(places.createdByClerkId, userId), isNull(places.hiddenAt)))
       .orderBy(desc(places.createdAt)),
     db
       .select({ place: places })
       .from(placeFavorites)
       .innerJoin(places, eq(placeFavorites.placeId, places.id))
-      .where(eq(placeFavorites.createdByClerkId, userId))
+      .where(and(eq(placeFavorites.createdByClerkId, userId), isNull(places.hiddenAt)))
       .orderBy(desc(placeFavorites.createdAt)),
     db
       .select({ count: sql<number>`count(*)` })
       .from(placeReviews)
-      .where(eq(placeReviews.createdByClerkId, userId)),
+      .innerJoin(places, eq(places.id, placeReviews.placeId))
+      .where(and(
+        eq(placeReviews.createdByClerkId, userId),
+        isNull(placeReviews.hiddenAt),
+        isNull(places.hiddenAt),
+      )),
   ])
   const [spots, favorites] = await Promise.all([
     hydratePlaces(spotRows),
@@ -488,7 +495,7 @@ export async function getPublicContributorDashboardHandler(data: { userId: strin
     db
       .select()
       .from(places)
-      .where(eq(places.createdByClerkId, data.userId))
+      .where(and(eq(places.createdByClerkId, data.userId), isNull(places.hiddenAt)))
       .orderBy(desc(places.createdAt)),
   ])
 
