@@ -1,29 +1,162 @@
-# Create T3 App
+# Shootareas
 
-This is a [T3 Stack](https://create.t3.gg/) project bootstrapped with `create-t3-app`.
+Annuaire MVP de lieux pour préparer des shootings photo, vidéo et contenus créatifs.
 
-## What's next? How do I make an app with this?
+## Repérages Macojaune
 
-We try to keep this project as simple as possible, so you can start with just the scaffolding we set up for you, and add additional things later when they become necessary.
+Lancer `bun run series` sur le Mac et ouvrir [le carnet privé](http://127.0.0.1:3847/).
+Le catalogue est lu au démarrage depuis `origin/main` du dépôt Macojaune local.
+Pour l’actualiser, récupérer la branche de production dans ce dépôt, puis relancer
+la commande. `MACOJAUNE_REPO` et `MACOJAUNE_REF` permettent de changer le chemin
+et la révision. `bun run series --check` vérifie les séries publiées et le manifeste.
+Les images viennent du CDN public, sans copie des originaux dans Shootareas.
 
-If you are not familiar with the different technologies used in this project, please refer to the respective docs. If you still are in the wind, please join our [Discord](https://t3.gg/discord) and ask for help.
+- Les souvenirs et sélections sont enregistrés dans `~/.local/share/shootareas/series.json`
+  ou le répertoire `SHOOTAREAS_NOTES_DIR`. Le serveur écoute uniquement sur la boucle
+  locale. `bun run series --notes` permet à l’agent local de relire les notes.
+- Une série peut couvrir plusieurs lieux. Les pistes sont tirées des légendes et titres,
+  à confirmer sur place ou sur Maps. Un centre de carte n’est pas une position de lieu.
+- Après validation, télécharger la fiche du lieu et l’ouvrir dans le formulaire connecté
+  `/nouveau-lieu?import=serie`. Les notes privées restent sur le Mac. Les lieux privés
+  ne sont pas exportables. L’import préremplit un brouillon sans rien publier.
+- Le bouton Notes télécharge une copie **privée** de tout le carnet. Ne pas la partager
+  ni l’ajouter au dépôt. En cas de conflit, conserver cette copie avant de recharger.
 
-- [Next.js](https://nextjs.org)
-- [NextAuth.js](https://next-auth.js.org)
-- [Prisma](https://prisma.io)
-- [Drizzle](https://orm.drizzle.team)
-- [Tailwind CSS](https://tailwindcss.com)
-- [tRPC](https://trpc.io)
+Pour proposer un lieu pendant la saisie, écrire dans `pistes.json` à côté de
+`series.json`, sans modifier les notes. Le carnet relit ce fichier toutes les 15 secondes.
+La clé associe le slug au numéro du lieu à partir de 1. Exemple fictif
+`{"serie-test:1":{"title":"Parc exemple","city":"Commune","country":"Territoire","detail":"Entrée à confirmer."}}`.
+Seul « Reprendre » remplit les champs vides. Les pistes ne fixent aucune coordonnée.
 
-## Learn More
+Voir [la modération](./ADMIN.md) et [le contact et les données fictives](./CONTACT.md).
 
-To learn more about the [T3 Stack](https://create.t3.gg/), take a look at the following resources:
+## Stack
 
-- [Documentation](https://create.t3.gg/)
-- [Learn the T3 Stack](https://create.t3.gg/en/faq#what-learning-resources-are-currently-available) — Check out these awesome tutorials
+- TanStack Start
+- React
+- Clerk
+- Drizzle
+- Turso/libSQL
+- Tailwind CSS
+- shadcn/ui-inspired components
+- Bun
 
-You can check out the [create-t3-app GitHub repository](https://github.com/t3-oss/create-t3-app) — your feedback and contributions are welcome!
+## Développement
 
-## How do I deploy this?
+```bash
+bun install
+bun run db:migrate
+bun run db:seed
+bun run dev
+```
 
-Follow our deployment guides for [Vercel](https://create.t3.gg/en/deployment/vercel), [Netlify](https://create.t3.gg/en/deployment/netlify) and [Docker](https://create.t3.gg/en/deployment/docker) for more information.
+Le serveur utilise `http://localhost:3000`. Le seed est idempotent : il ajoute
+uniquement les catégories manquantes. Les migrations versionnées constituent le
+schéma de référence ; ne pas importer les anciennes bases de démonstration.
+
+## Configuration
+
+Copier `.env.example` vers `.env`. `DATABASE_URL=file:shootareas.db` crée une base
+locale ; une URL Turso distante utilise `TURSO_TOKEN` ou `TURSO_AUTH_TOKEN`.
+Utiliser une base locale dédiée pour les données fictives de recette.
+
+`VITE_CLERK_PUBLISHABLE_KEY` et `CLERK_SECRET_KEY` activent la connexion. Les pages
+publiques restent disponibles sans Clerk ; la publication, le profil, les avis
+et les favoris nécessitent une session. Ne jamais placer de clé secrète dans une
+variable `VITE_`. Pour la recette, utiliser uniquement l’instance Clerk de test.
+
+## Parcours disponibles
+
+- `/` : découverte et derniers spots.
+- `/spots` : recherche, filtres, tris et carte des spots géolocalisés.
+- `/lieux/$slug` : détails, galerie créditée, retours terrain et favoris.
+- `/nouveau-lieu` : création connectée, avec publication immédiate.
+- `/profil` : bio, liens publics, contributions et favoris personnels.
+- `/eclaireurs/$userId` : identité publique et contributions d’un membre.
+
+La connexion conserve la destination demandée. Les favoris sont privés ; la bio,
+les réseaux sociaux, les contributions et leurs crédits sont publics.
+
+## Communes
+
+La saisie d’une commune propose jusqu’à huit résultats de l’API officielle
+[Découpage administratif](https://geo.api.gouv.fr/decoupage-administratif),
+filtrés par territoire. Aucun compte API n’est nécessaire. Les centres et codes
+officiels sont conservés dans la table `communes` ; les résultats déjà connus
+peuvent être proposés explicitement depuis le cache si le service est indisponible.
+
+Choisir une commune centre la carte. Cela ne renseigne pas la position exacte du
+spot : celle-ci reste facultative et peut être placée sur la carte, géolocalisée
+ou saisie manuellement. La saisie libre reste disponible pour les autres pays ou
+en cas d’indisponibilité du service.
+
+## Vérification et démarrage de production
+
+```bash
+bun run test
+bun run typecheck
+bun run build
+git diff --check
+```
+
+Les tests métier utilisent des bases SQLite temporaires. Les appels Clerk sont
+simulés dans ces tests ; leur succès ne remplace pas une recette connectée dans
+le navigateur. Consulter `QA.md` pour les résultats et limites de la dernière passe.
+
+`bun run start` applique les migrations et les catégories puis démarre
+`node .output/server/index.mjs`. Ne pas remplacer ce démarrage par `db:push`.
+La branche de déploiement documentée est `develop` sur Coolify `vps2`, application
+`shootareas-web`, domaine `https://dev-shootareas.marvinl.com`. Vérifier à chaque
+livraison la correspondance branche/commit/runtime ; une PR seule ne déploie pas.
+
+## Analytics PostHog
+
+Configure the PostHog project token for browser capture and server-side events:
+
+- `VITE_PUBLIC_POSTHOG_PROJECT_TOKEN`
+- `VITE_PUBLIC_POSTHOG_HOST=https://eu.i.posthog.com`
+- `POSTHOG_PROJECT_TOKEN`
+- `POSTHOG_HOST=https://eu.i.posthog.com`
+
+The two token variables use the same PostHog project token. In Coolify, make them
+available at build time and runtime so the browser bundle and Nitro handlers are
+both configured.
+
+## Images R2
+
+Les images sont envoyées directement du navigateur vers le bucket R2 à l'aide
+d'une URL signée de cinq minutes. Configure les variables suivantes dans
+l'environnement local et dans Coolify :
+
+- `R2_ACCOUNT_ID`
+- `R2_ACCESS_KEY_ID`
+- `R2_SECRET_ACCESS_KEY`
+- `R2_BUCKET=shootareas-media`
+- `R2_PUBLIC_URL`
+- `R2_ENVIRONMENT=dev` (ou `prod` pour la production)
+- `META_APP_ACCESS_TOKEN` (optionnel, pour l'aperçu des nouveaux posts Instagram)
+
+Crée une paire de clés S3 R2 limitée à la lecture et l'écriture des objets du
+bucket `shootareas-media`. La politique CORS utilisée par le bucket est versionnée
+dans `config/r2-cors.json` et autorise uniquement le serveur local et le domaine
+public de Shootareas.
+
+Un bucket est dédié au projet : `shootareas-media`. Les environnements utilisent
+des préfixes dans ce même bucket : `dev/spots/<membre>/<identifiant>.<extension>`
+et `prod/spots/<membre>/<identifiant>.<extension>`. R2 représente les dossiers
+par des préfixes de clés ; aucun bucket supplémentaire par environnement n'est
+nécessaire. Les URL déjà enregistrées restent inchangées.
+
+`R2_ENVIRONMENT` est obligatoire, validé côté serveur et indépendant de
+`NODE_ENV` : l'application déployée depuis `develop` utilise `dev`, même si
+Node fonctionne en mode production. Le navigateur ne choisit ni l'environnement,
+ni l'identifiant du membre, ni la clé objet. Une valeur absente ou différente de
+`dev`/`prod` désactive l'upload au lieu d'écrire dans un emplacement implicite.
+
+Dans Coolify, conserver toutes les variables R2 **uniquement au runtime**, sans
+préfixe `VITE_` et sans disponibilité au build. Les credentials doivent être
+limités aux objets du bucket du projet. Les préfixes organisent les environnements ;
+ils ne sont pas une barrière d'accès entre détenteurs des credentials du bucket.
+Le domaine `r2.dev` existant sert la recette DEV ; préparer un domaine dédié avant
+un lancement en production, conformément aux
+[recommandations Cloudflare](https://developers.cloudflare.com/r2/buckets/public-buckets/).

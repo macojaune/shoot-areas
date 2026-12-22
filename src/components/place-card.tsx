@@ -1,69 +1,78 @@
-"use client"
-import type { Place } from "~/server/db/schemas"
-import { useMemo } from "react"
-import { Card, CardFooter, CardHeader } from "~/components/ui/card"
-import { cn } from "~/lib/utils"
-import Image from "next/image"
-import Link from "next/link"
-import { Button } from "~/components/ui/button"
+import { Link } from "@tanstack/react-router"
+import { ArrowRight, MapPin } from "lucide-react"
+import { useState } from "react"
+import { Badge } from "~/components/ui/badge"
+import { SpotLink } from "~/components/spot-link"
+import { Card } from "~/components/ui/card"
+import { selectPlaceThumbnail } from "~/lib/place-images"
+import type { PlaceListItem } from "~/server/places"
 
-export const PlaceCard: React.FC<{
-  place: Place
-  size?: "sm" | "hero" | "default"
-}> = ({ place, size = "default" }) => {
-  const sizes = useMemo(() => {
-    switch (size) {
-      case "sm":
-        return { width: 294, height: 126 }
-      case "hero":
-        return { width: 424, height: 424 }
-      default:
-        return { width: 400, height: 400 }
-    }
-  }, [size])
+export function PlaceCard({ place, compact = false }: { place: PlaceListItem; compact?: boolean }) {
+  const image = selectPlaceThumbnail(place)
+  const [failedSrc, setFailedSrc] = useState<string>()
 
   return (
-    <Card
-      className={cn(size === "sm" && "border border-l/support shadow-none")}
-    >
-      <CardHeader className="relative p-0">
-        <Image
-          src={`https://picsum.photos/${sizes?.width ?? "400"}/${sizes?.height ?? "400"}`}
-          {...sizes}
-          alt={place.title}
-          className="h-full w-full object-cover"
-        />
-      </CardHeader>
-      <CardFooter
-        className={cn(
-          "flex flex-row justify-between gap-x-4 border-l/support lg:px-6",
-          size === "sm" && "p-5"
-        )}
-      >
-        <div className="flex flex-col justify-between">
-          <h3
-            className={cn(
-              size === "hero" && "text-2xl",
-              size === "sm" && "text-base",
-              "font-bold text-l/support"
-            )}
+    <Card className="flex h-full flex-col overflow-hidden">
+      {image && image.src !== failedSrc ? (
+        <figure className="border-b border-line">
+          <Link
+            to="/lieux/$slug"
+            params={{ slug: place.slug }}
+            className="block focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-sun"
           >
-            {place.title}
-          </h3>
-          <p
-            className={cn(
-              "font-mono",
-              size === "hero" && "text-base",
-              size === "sm" && "text-xs"
-            )}
-          >
-            {place.city}, {place.country}
-          </p>
-        </div>
-        <Link href={place.slug} passHref>
-          <Button size={size === "sm" ? "sm" : "lg"}>Voir</Button>
+            <img
+              src={image.src}
+              alt={image.caption || place.title}
+              className="aspect-[4/3] w-full object-cover"
+              loading="lazy"
+              onError={() => setFailedSrc(image.src)}
+            />
+          </Link>
+          <figcaption className="wrap-anywhere bg-paper px-3 py-2 text-xs text-muted sm:px-5">
+            Photo de {image.creditUrl ? (
+              <a href={image.creditUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-ink">
+                {image.creditName}
+              </a>
+            ) : image.creditName}
+          </figcaption>
+        </figure>
+      ) : null}
+      {compact ? (
+        <Link
+          to="/lieux/$slug"
+          params={{ slug: place.slug }}
+          className="group flex grow flex-col justify-between gap-3 p-3 wrap-anywhere hover:bg-sun/20 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ink sm:p-5"
+        >
+          <h3 className="section-title text-lg sm:text-2xl">{place.title}</h3>
+          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-muted sm:text-sm">
+            <span>{place.city}, {place.country}</span>
+            <ArrowRight className="size-4 shrink-0 text-ink group-hover:text-clay" aria-hidden="true" />
+          </div>
         </Link>
-      </CardFooter>
+      ) : (
+        <div className="flex grow flex-col gap-4 p-5">
+          <div className="space-y-2">
+            <h3 className="section-title wrap-break-word text-2xl">{place.title}</h3>
+            <p className="flex items-center gap-2 text-sm font-semibold text-muted">
+              <MapPin className="h-4 w-4" aria-hidden="true" />
+              {place.city}, {place.country}
+            </p>
+            <p className="line-clamp-3 text-sm leading-6 text-muted">
+              {place.description}
+            </p>
+          </div>
+          {place.categories.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {place.categories.slice(0, 3).map((category) => (
+                <Badge key={category.slug} asChild className="bg-lagoon/15 hover:bg-lagoon/30">
+                  <Link to="/spots" search={{ category: category.slug }}>{category.title}</Link>
+                </Badge>
+              ))}
+            </div>
+          ) : null}
+          <SpotLink slug={place.slug} className="mt-auto w-full justify-between" />
+        </div>
+      )}
     </Card>
   )
 }

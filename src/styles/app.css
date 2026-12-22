@@ -1,0 +1,228 @@
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700..900&family=Space+Grotesk:wght@400;500;600;700&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces", ui-serif, Georgia, Cambria, serif;
+  --color-ink: #171717;
+  --color-paper: #fffaf2;
+  --color-surface: #ffffff;
+  --color-line: #202020;
+  --color-sun: #f8c537;
+  --color-lagoon: #2bb3a3;
+  --color-clay: #d95d39;
+  --color-muted: #6f6a61;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    color: var(--color-ink);
+    background: var(--color-paper);
+    font-family: var(--font-sans);
+    font-kerning: normal;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  ::selection {
+    color: var(--color-paper);
+    background: var(--color-ink);
+  }
+
+  input,
+  textarea {
+    caret-color: var(--color-ink);
+  }
+}
+
+@layer components {
+  .brand-mark,
+  .display-title,
+  .section-title {
+    font-family: var(--font-display);
+    font-weight: 900;
+    letter-spacing: 0;
+  }
+
+  .brand-mark {
+    line-height: 0.9;
+  }
+
+  .display-title {
+    line-height: 0.95;
+    text-wrap: balance;
+  }
+
+  .section-title {
+    line-height: 1;
+    text-wrap: balance;
+  }
+
+  .shootareas-map-marker {
+    width: 36px;
+    height: 36px;
+    border: 2px solid var(--color-ink);
+    border-radius: 999px;
+    background: var(--color-clay);
+    color: var(--color-paper);
+    font-weight: 800;
+    box-shadow: 0 3px 0 rgb(23 23 23 / 0.24);
+  }
+
+  /* Leaflet sets display: block on the marker itself. */
+  .shootareas-map-marker > span {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .shootareas-map-marker.is-group {
+    background: var(--color-sun);
+    color: var(--color-ink);
+    box-shadow: 0 0 0 4px rgb(248 197 55 / 0.4);
+  }
+
+  .leaflet-container {
+    font-family: var(--font-sans);
+  }
+
+  .leaflet-popup-content-wrapper,
+  .leaflet-popup-tip {
+    border: 1px solid var(--color-line);
+    border-radius: 0;
+    box-shadow: 4px 4px 0 rgb(23 23 23 / 0.16);
+  }
+}
+
+@layer components {
+  .button-feedback,
+  .filter-feedback {
+    transition:
+      background-color 140ms ease-out,
+      color 140ms ease-out,
+      box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .button-arrow {
+    transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @media (hover: hover) {
+    .button-feedback:not(:disabled):hover {
+      box-shadow: 3px 3px 0 var(--color-ink);
+    }
+
+    .button-feedback:hover .button-arrow {
+      transform: translateX(3px);
+    }
+  }
+
+  .button-feedback:focus-visible .button-arrow {
+    transform: translateX(3px);
+  }
+
+  .button-feedback:not(:disabled):active {
+    box-shadow: none;
+    transform: translate(2px, 2px);
+  }
+
+  .filter-feedback:active {
+    background: var(--color-sun);
+    color: var(--color-ink);
+    transform: scale(0.96);
+  }
+
+  .feedback-spinner {
+    animation: feedback-spin 800ms linear infinite;
+  }
+
+  .navigation-progress {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 100;
+    height: 4px;
+    overflow: hidden;
+    background: var(--color-ink);
+    pointer-events: none;
+  }
+
+  .navigation-progress > span {
+    display: block;
+    height: 100%;
+    width: 40%;
+    background: var(--color-sun);
+    animation: navigation-sweep 1100ms ease-in-out infinite;
+  }
+
+  .results-reveal {
+    animation: results-arrive 180ms ease-out;
+  }
+
+  @keyframes feedback-spin {
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes navigation-sweep {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(350%); }
+  }
+
+  @keyframes results-arrive {
+    from { opacity: 0.65; }
+    to { opacity: 1; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .button-feedback,
+    .filter-feedback {
+      transition: background-color 100ms ease-out, color 100ms ease-out;
+    }
+
+    .button-feedback:active,
+    .filter-feedback:active,
+    .button-feedback:hover .button-arrow,
+    .button-feedback:focus-visible .button-arrow {
+      transform: none;
+    }
+
+    .button-arrow {
+      transition: none;
+    }
+
+    .feedback-spinner,
+    .navigation-progress > span {
+      animation: none;
+    }
+
+    .navigation-progress > span {
+      width: 100%;
+    }
+
+    .results-reveal {
+      animation-duration: 100ms;
+    }
+  }
+}

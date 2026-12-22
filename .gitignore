@@ -22,6 +22,9 @@ next-env.d.ts
 
 # production
 /build
+/dist
+/.output
+/.tanstack
 
 # misc
 .DS_Store
@@ -45,4 +48,4 @@ yarn-error.log*
 *.tsbuildinfo
 
 .idea/
-drizzle/
+.claude/
