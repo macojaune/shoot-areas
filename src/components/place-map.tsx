@@ -36,19 +36,16 @@ export function PlaceMap({ places }: { places: PlaceListItem[] }) {
 
   return (
     <section className="border-b border-line bg-paper">
-      <div className="mx-auto grid max-w-7xl gap-6 px-5 py-10 lg:grid-cols-[0.65fr_1.35fr] lg:items-end">
+      <div className="mx-auto grid max-w-7xl gap-6 px-5 py-10 lg:grid-cols-[minmax(0,0.65fr)_minmax(0,1.35fr)] lg:items-center">
         <div className="space-y-3">
           <Badge className="w-fit bg-sun">
             <MapPin className="mr-2 h-4 w-4" aria-hidden="true" />
-            Carte des spots
+            {mappedPlaces.length} spot{mappedPlaces.length > 1 ? "s" : ""} géolocalisé{mappedPlaces.length > 1 ? "s" : ""}
           </Badge>
-          <h2 className="section-title text-4xl">Repère ton prochain passage</h2>
+          <h2 className="section-title text-4xl">Les spots sur la carte</h2>
           <p className="max-w-xl leading-7 text-muted">
-            Déplace la carte, zoome sur un territoire et ouvre les repères pour
-            préparer plusieurs spots dans une même sortie.
-          </p>
-          <p className="text-sm font-semibold text-muted">
-            {mappedPlaces.length} spot{mappedPlaces.length > 1 ? "s" : ""} avec une position précise.
+            Ouvre un repère pour découvrir le lieu.
+            {mappedPlaces.length > 1 ? " Le chiffre sur chaque pastille jaune indique le nombre de spots à proximité. Zoome pour les séparer." : ""}
           </p>
         </div>
         <Card className="overflow-hidden">

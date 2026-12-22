@@ -3,8 +3,9 @@ import { ArrowRight, Tag } from "lucide-react"
 import { Badge } from "~/components/ui/badge"
 import { Button } from "~/components/ui/button"
 import { PlaceCard } from "~/components/place-card"
+import { PlaceMap } from "~/components/place-map"
 import { FeaturedSpot } from "~/components/featured-spot"
-import { selectPlaceThumbnail } from "~/lib/place-images"
+import { selectHomePlaces } from "~/lib/home-places"
 import {
   listCategories,
   listPlaces,
@@ -23,9 +24,7 @@ export const Route = createFileRoute("/")({
 
 function HomePage() {
   const { allPlaces, categories } = Route.useLoaderData()
-  const recentPlaces = allPlaces.slice(0, 3)
-  const featuredPlace = recentPlaces.find(selectPlaceThumbnail) ?? recentPlaces[0]
-  const otherRecentPlaces = recentPlaces.filter((place) => place.id !== featuredPlace?.id)
+  const { featuredPlace, otherRecentPlaces, morePlaces } = selectHomePlaces(allPlaces)
 
   return (
     <main>
@@ -106,24 +105,46 @@ function HomePage() {
       <section className="border-y border-line bg-ink text-paper">
         <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 md:grid-cols-2 md:py-18">
           <div>
-            <h2 className="section-title text-3xl text-paper">Le rendu ne suffit pas.</h2>
+            <h2 className="section-title text-3xl text-paper">Tu as pris ça où ?</h2>
             <p className="mt-4 max-w-xl leading-7 text-paper/75">
-              Une belle image ne dit pas toujours s’il faut marcher vingt minutes,
-              viser le matin ou éviter le dimanche. Ici, les détails terrain
-              comptent autant que le décor.
+              Le sentier qui descend à la rivière, l’heure où le soleil passe
+              entre les palmiers… Retrouve les conseils de celles et ceux qui
+              ont déjà posé leur appareil sur place.
             </p>
           </div>
           <div className="md:border-l md:border-paper/30 md:pl-10">
-            <h2 className="section-title text-3xl text-paper">Le repérage se partage.</h2>
+            <h2 className="section-title text-3xl text-paper">Tu connais le coin ?</h2>
             <p className="mt-4 max-w-xl leading-7 text-paper/75">
-              Chaque spot aide à préparer la prochaine sortie, tout en mettant en
-              avant les créatif·ves qui l’ont repéré et documenté.
+              Une passerelle fermée, une fresque repeinte ? Raconte ce qui a
+              changé sur la fiche du spot. Même si le lieu a disparu, tes photos
+              d’archives ont leur place ici.
             </p>
           </div>
         </div>
       </section>
 
-      <section className="bg-surface">
+      <PlaceMap places={allPlaces} />
+
+      {morePlaces.length > 0 ? (
+        <section className="mx-auto max-w-7xl px-5 py-12">
+          <h2 className="section-title mb-6 text-4xl">D’autres spots à explorer</h2>
+          <div className="grid gap-5 min-[380px]:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+            {morePlaces.map((place) => (
+              <PlaceCard key={place.id} place={place} compact />
+            ))}
+          </div>
+          <div className="mt-8 flex justify-center">
+            <Button asChild size="lg">
+              <Link to="/spots" search={{}}>
+                Voir plus
+                <ArrowRight className="button-arrow size-5" aria-hidden="true" />
+              </Link>
+            </Button>
+          </div>
+        </section>
+      ) : null}
+
+      <section className="border-t border-line bg-surface">
         <div className="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-12 md:flex-row md:items-end md:justify-between">
           <div>
             <h2 className="section-title text-4xl">Partager un repérage</h2>
