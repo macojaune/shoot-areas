@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, Link } from "@tanstack/react-router"
 
 export const Route = createFileRoute("/mentions-legales")({
   head: () => ({
@@ -24,7 +24,7 @@ function LegalNoticePage() {
           où le service est hébergé et comment les contenus communautaires sont
           publiés.
         </p>
-        <p className="mt-3 text-sm text-muted">Dernière mise à jour : 31 août 2026.</p>
+        <p className="mt-3 text-sm text-muted">Dernière mise à jour : 21 décembre 2026.</p>
       </div>
 
       <div className="mt-12 grid gap-10 border-t border-line pt-10 md:grid-cols-2">
@@ -35,14 +35,13 @@ function LegalNoticePage() {
           Directeur de la publication : Marvin L.
         </LegalSection>
         <LegalSection title="Contact">
-          Pour toute demande liée au site, à un contenu ou à vos données,
-          écrivez à{" "}
-          <a
+          Pour toute demande liée au site, utilisez le{" "}
+          <Link
             className="font-semibold underline decoration-clay underline-offset-4"
-            href="mailto:contact@marvinl.com"
+            to="/contact"
           >
-            contact@marvinl.com
-          </a>
+            formulaire de contact
+          </Link>
           .
         </LegalSection>
         <LegalSection title="Hébergement">
@@ -57,21 +56,30 @@ function LegalNoticePage() {
           Les données nécessaires au compte et aux contributions sont traitées
           pour faire fonctionner le service et publier les informations choisies
           par les membres. Pour demander l'accès, la rectification ou la
-          suppression de vos données, contactez{" "}
-          <a
+          suppression de vos données, faites une{" "}
+          <Link
             className="font-semibold underline decoration-clay underline-offset-4"
-            href="mailto:contact@marvinl.com"
+            to="/contact"
+            search={{ motif: "privacy" }}
           >
-            contact@marvinl.com
-          </a>
-          .
+            demande via le formulaire
+          </Link>
+          . Votre adresse e-mail et votre message sont transmis à l’éditeur
+          par Brevo pour le traitement de votre demande.
         </LegalSection>
         <LegalSection title="Contenus publiés">
           Les descriptions, images et crédits sont fournis par leurs auteur·ices.
           Les personnes qui contribuent doivent disposer des droits nécessaires
           pour publier les contenus et les liens associés. Un contenu illicite,
-          inexact ou portant atteinte à un droit peut être signalé à l'adresse de
-          contact ci-dessus.
+          inexact ou portant atteinte à un droit peut être{" "}
+          <Link
+            className="font-semibold underline decoration-clay underline-offset-4"
+            to="/contact"
+            search={{ motif: "report" }}
+          >
+            signalé via le formulaire
+          </Link>
+          .
         </LegalSection>
         <LegalSection title="Propriété intellectuelle">
           L'identité visuelle, les textes éditoriaux et le code propre à

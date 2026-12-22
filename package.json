@@ -5,9 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
+    "series": "bun run scripts/series/server.ts",
+    "admin": "bun run scripts/admin.ts",
     "build": "vite build",
     "start": "bun run db:migrate && bun run db:seed && node .output/server/index.mjs",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p scripts/tsconfig.json --noEmit",
+    "db:fixtures": "bun run src/server/db/seed-demo.ts --apply",
     "test": "bun test --isolate",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
@@ -41,6 +44,7 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.0",
+    "@types/bun": "^1.5.0",
     "@types/node": "^25.9.2",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",

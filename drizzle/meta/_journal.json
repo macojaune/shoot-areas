@@ -36,6 +36,13 @@
       "when": 1791879651960,
       "tag": "0004_commune_centres",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797906243755,
+      "tag": "0005_moderation",
+      "breakpoints": true
     }
   ]
 }

@@ -84,7 +84,7 @@ Never print, commit, or paste secret values.
 Coolify currently runs the app on context `vps2`, project `shootareas`, app `shootareas-web`, branch `develop`, domain:
 
 ```text
-https://shootareas.marvinl.com
+https://dev-shootareas.marvinl.com
 ```
 
 Coolify has been configured with `DATABASE_URL`, `TURSO_TOKEN`, `VITE_CLERK_PUBLISHABLE_KEY`, and `CLERK_SECRET_KEY` from the local `.env`. The local publishable Clerk key may be named `CLERK_PUBLISHABLE_KEY`; map that value to `VITE_CLERK_PUBLISHABLE_KEY` in Coolify because the Vite client expects the `VITE_` prefix.
@@ -194,4 +194,4 @@ When the user asks for deployment, push to `develop` and deploy through Coolify 
 - `drizzle-kit push` can fail in Coolify because interactive prompts require a TTY. Use `db:migrate` for production startup.
 - The app needs Nitro in `vite.config.ts` to generate `.output/server/index.mjs`; `dist/server/server.js` is not the production listener.
 - If a button appears black-on-black, check Tailwind layer ordering and global anchor styles first.
-- The old temporary Coolify domain may still answer, but the intended public domain is `https://shootareas.marvinl.com`.
+- DEV uses `https://dev-shootareas.marvinl.com`. Reserve `https://shootareas.marvinl.com` for PROD on `main`.

@@ -13,12 +13,15 @@ import { Route as SpotsRouteImport } from './routes/spots'
 import { Route as ProfilRouteImport } from './routes/profil'
 import { Route as NouveauLieuRouteImport } from './routes/nouveau-lieu'
 import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
+import { Route as ContactRouteImport } from './routes/contact'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AProposRouteImport } from './routes/a-propos'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SignUpSplatRouteImport } from './routes/sign-up.$'
 import { Route as SignInSplatRouteImport } from './routes/sign-in.$'
 import { Route as LieuxSlugRouteImport } from './routes/lieux/$slug'
 import { Route as EclaireursUserIdRouteImport } from './routes/eclaireurs/$userId'
+import { Route as ApiAdminRouteImport } from './routes/api/admin'
 
 const SpotsRoute = SpotsRouteImport.update({
   id: '/spots',
@@ -38,6 +41,16 @@ const NouveauLieuRoute = NouveauLieuRouteImport.update({
 const MentionsLegalesRoute = MentionsLegalesRouteImport.update({
   id: '/mentions-legales',
   path: '/mentions-legales',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContactRoute = ContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AProposRoute = AProposRouteImport.update({
@@ -70,14 +83,22 @@ const EclaireursUserIdRoute = EclaireursUserIdRouteImport.update({
   path: '/eclaireurs/$userId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminRoute = ApiAdminRouteImport.update({
+  id: '/api/admin',
+  path: '/api/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/a-propos': typeof AProposRoute
+  '/admin': typeof AdminRoute
+  '/contact': typeof ContactRoute
   '/mentions-legales': typeof MentionsLegalesRoute
   '/nouveau-lieu': typeof NouveauLieuRoute
   '/profil': typeof ProfilRoute
   '/spots': typeof SpotsRoute
+  '/api/admin': typeof ApiAdminRoute
   '/eclaireurs/$userId': typeof EclaireursUserIdRoute
   '/lieux/$slug': typeof LieuxSlugRoute
   '/sign-in/$': typeof SignInSplatRoute
@@ -86,10 +107,13 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/a-propos': typeof AProposRoute
+  '/admin': typeof AdminRoute
+  '/contact': typeof ContactRoute
   '/mentions-legales': typeof MentionsLegalesRoute
   '/nouveau-lieu': typeof NouveauLieuRoute
   '/profil': typeof ProfilRoute
   '/spots': typeof SpotsRoute
+  '/api/admin': typeof ApiAdminRoute
   '/eclaireurs/$userId': typeof EclaireursUserIdRoute
   '/lieux/$slug': typeof LieuxSlugRoute
   '/sign-in/$': typeof SignInSplatRoute
@@ -99,10 +123,13 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/a-propos': typeof AProposRoute
+  '/admin': typeof AdminRoute
+  '/contact': typeof ContactRoute
   '/mentions-legales': typeof MentionsLegalesRoute
   '/nouveau-lieu': typeof NouveauLieuRoute
   '/profil': typeof ProfilRoute
   '/spots': typeof SpotsRoute
+  '/api/admin': typeof ApiAdminRoute
   '/eclaireurs/$userId': typeof EclaireursUserIdRoute
   '/lieux/$slug': typeof LieuxSlugRoute
   '/sign-in/$': typeof SignInSplatRoute
@@ -113,10 +140,13 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/a-propos'
+    | '/admin'
+    | '/contact'
     | '/mentions-legales'
     | '/nouveau-lieu'
     | '/profil'
     | '/spots'
+    | '/api/admin'
     | '/eclaireurs/$userId'
     | '/lieux/$slug'
     | '/sign-in/$'
@@ -125,10 +155,13 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/a-propos'
+    | '/admin'
+    | '/contact'
     | '/mentions-legales'
     | '/nouveau-lieu'
     | '/profil'
     | '/spots'
+    | '/api/admin'
     | '/eclaireurs/$userId'
     | '/lieux/$slug'
     | '/sign-in/$'
@@ -137,10 +170,13 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/a-propos'
+    | '/admin'
+    | '/contact'
     | '/mentions-legales'
     | '/nouveau-lieu'
     | '/profil'
     | '/spots'
+    | '/api/admin'
     | '/eclaireurs/$userId'
     | '/lieux/$slug'
     | '/sign-in/$'
@@ -150,10 +186,13 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AProposRoute: typeof AProposRoute
+  AdminRoute: typeof AdminRoute
+  ContactRoute: typeof ContactRoute
   MentionsLegalesRoute: typeof MentionsLegalesRoute
   NouveauLieuRoute: typeof NouveauLieuRoute
   ProfilRoute: typeof ProfilRoute
   SpotsRoute: typeof SpotsRoute
+  ApiAdminRoute: typeof ApiAdminRoute
   EclaireursUserIdRoute: typeof EclaireursUserIdRoute
   LieuxSlugRoute: typeof LieuxSlugRoute
   SignInSplatRoute: typeof SignInSplatRoute
@@ -188,6 +227,20 @@ declare module '@tanstack/react-router' {
       path: '/mentions-legales'
       fullPath: '/mentions-legales'
       preLoaderRoute: typeof MentionsLegalesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/contact': {
+      id: '/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/a-propos': {
@@ -232,16 +285,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EclaireursUserIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin': {
+      id: '/api/admin'
+      path: '/api/admin'
+      fullPath: '/api/admin'
+      preLoaderRoute: typeof ApiAdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AProposRoute: AProposRoute,
+  AdminRoute: AdminRoute,
+  ContactRoute: ContactRoute,
   MentionsLegalesRoute: MentionsLegalesRoute,
   NouveauLieuRoute: NouveauLieuRoute,
   ProfilRoute: ProfilRoute,
   SpotsRoute: SpotsRoute,
+  ApiAdminRoute: ApiAdminRoute,
   EclaireursUserIdRoute: EclaireursUserIdRoute,
   LieuxSlugRoute: LieuxSlugRoute,
   SignInSplatRoute: SignInSplatRoute,

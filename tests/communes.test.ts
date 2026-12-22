@@ -115,7 +115,9 @@ test("commune migration preserves existing places and is idempotent through the 
     await writeFile(journalPath, JSON.stringify(journal))
     await migrate(database, { migrationsFolder })
     await migrate(database, { migrationsFolder })
-    expect((await client.execute("SELECT * FROM places WHERE id = 41")).rows).toEqual(before.rows)
+    expect((await client.execute("SELECT * FROM places WHERE id = 41")).rows).toEqual(
+      before.rows.map(row => ({ ...row, hidden_at: null }))
+    )
     expect((await client.execute("SELECT count(*) AS total FROM communes")).rows[0]?.total).toBe(0)
     expect((await client.execute("SELECT count(*) AS total FROM __drizzle_migrations")).rows[0]?.total).toBe(journal.entries.length)
   } finally {

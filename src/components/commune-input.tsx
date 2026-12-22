@@ -5,10 +5,11 @@ import { searchCommunes } from "~/server/communes"
 import { territories, type Commune, type CommuneSearchResult } from "~/lib/communes"
 
 export function CommuneInput({
-  value, territory, onChange, onSelect, onBlur,
+  value, territory, errorId, onChange, onSelect, onBlur,
 }: {
   value: string
   territory: string
+  errorId?: string
   onChange: (value: string) => void
   onSelect: (commune: Commune) => void
   onBlur: () => void
@@ -91,7 +92,8 @@ export function CommuneInput({
         aria-expanded={options.length > 0}
         aria-controls={options.length > 0 ? listId : undefined}
         aria-activedescendant={activeIndex >= 0 && options[activeIndex] ? `${listId}-${activeIndex}` : undefined}
-        aria-describedby={helpId}
+        aria-invalid={Boolean(errorId)}
+        aria-describedby={errorId ? `${errorId} ${helpId}` : helpId}
         onFocus={() => setOpen(true)}
         onBlur={() => { setOpen(false); onBlur() }}
         onChange={(event) => {

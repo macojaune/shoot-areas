@@ -1,5 +1,5 @@
 import { clerkClient } from "@clerk/tanstack-react-start/server"
-import { eq, inArray, sql } from "drizzle-orm"
+import { and, eq, inArray, isNull, sql } from "drizzle-orm"
 import { z } from "zod"
 import {
   type ContributorProfile,
@@ -167,8 +167,19 @@ export async function getContributorProfileByUserIdHandler(userId: string) {
   if (record) return localContributorProfile(userId, record)
 
   const [spotRows, reviewRows] = await Promise.all([
-    db.select({ id: places.id }).from(places).where(eq(places.createdByClerkId, userId)).limit(1),
-    db.select({ id: placeReviews.id }).from(placeReviews).where(eq(placeReviews.createdByClerkId, userId)).limit(1),
+    db.select({ id: places.id })
+      .from(places)
+      .where(and(eq(places.createdByClerkId, userId), isNull(places.hiddenAt)))
+      .limit(1),
+    db.select({ id: placeReviews.id })
+      .from(placeReviews)
+      .innerJoin(places, eq(places.id, placeReviews.placeId))
+      .where(and(
+        eq(placeReviews.createdByClerkId, userId),
+        isNull(placeReviews.hiddenAt),
+        isNull(places.hiddenAt),
+      ))
+      .limit(1),
   ])
   return spotRows.length > 0 || reviewRows.length > 0
     ? localContributorProfile(userId)
