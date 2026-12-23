@@ -11,13 +11,13 @@ pour les actions suivantes.
 
 | Action | ZIKAK |
 | --- | --- |
-| Compte créé, une seule fois | 3 |
+| Compte créé, une seule fois | 5 |
 | Lieu ajouté | 5 |
 | Avis sur le lieu d’une autre personne | 3 |
 | Avis avec au moins une image | 1 de plus |
 
 Les montants suivent l’effort, avec les mêmes repères que les autres projets reliés à
-ZIKAK : 3 pour un compte ou un commentaire, 5 par euro dépensé. Sur le site,
+ZIKAK : 5 pour un compte, 3 pour un commentaire, 5 par euro dépensé. Sur le site,
 les points s’appellent toujours « ZIKAK ».
 
 - Aucun plafond : chaque contribution compte.
