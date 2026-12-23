@@ -43,6 +43,13 @@
       "when": 1797906243755,
       "tag": "0005_moderation",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797988171885,
+      "tag": "0006_points_journal",
+      "breakpoints": true
     }
   ]
 }

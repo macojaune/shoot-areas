@@ -9,6 +9,7 @@ import { Card } from "~/components/ui/card"
 import { Input } from "~/components/ui/input"
 import { Label } from "~/components/ui/label"
 import { Textarea } from "~/components/ui/textarea"
+import { formatPoints } from "~/lib/points"
 import { cn } from "~/lib/utils"
 import { isClerkClientConfigured } from "~/lib/clerk"
 import { createImageUpload } from "~/server/media"
@@ -310,7 +311,7 @@ function ReviewForm({ placeId }: { placeId: number }) {
     setMessage("")
 
     try {
-      await submitReview({
+      const { pointsEarned } = await submitReview({
         data: {
           placeId,
           rating,
@@ -334,7 +335,7 @@ function ReviewForm({ placeId }: { placeId: number }) {
       setImages([{ externalUrl: "", caption: "" }])
       await router.invalidate()
       setStatus("success")
-      setMessage("Ta contribution est publiée.")
+      setMessage(`Ta contribution est publiée.${pointsEarned > 0 ? ` +${formatPoints(pointsEarned)}.` : ""}`)
     } catch (error) {
       posthog.captureException(error)
       setStatus("error")
@@ -534,7 +535,7 @@ function ReviewForm({ placeId }: { placeId: number }) {
             className={cn(
               "min-h-5 text-sm font-semibold",
               status === "error" && "text-clay",
-              status === "success" && "text-lagoon"
+              status === "success" && "text-lagoon-dark"
             )}
             aria-live="polite"
           >

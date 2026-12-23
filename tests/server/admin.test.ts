@@ -25,6 +25,7 @@ const secretKey = `sk_test_${"a".repeat(32)}`
 let viewerId: string | null = null
 mock.module("@clerk/tanstack-react-start/server", () => ({
   auth: async () => ({ isAuthenticated: Boolean(viewerId), userId: viewerId }),
+  clerkClient: () => ({ users: { getUser: async () => { throw new Error("Clerk unavailable in this test") } } }),
 }))
 
 process.env.DATABASE_URL = `file:${join(directory, "test.db")}`

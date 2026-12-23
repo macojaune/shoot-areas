@@ -1,4 +1,4 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router"
+import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router"
 import {
   ArrowLeft,
   Building2,
@@ -19,6 +19,7 @@ import {
   RatingSummary,
   SpotReviews,
 } from "~/components/spot-reviews"
+import { formatPoints } from "~/lib/points"
 import { navigationUrl } from "~/lib/utils"
 import { getPlaceBySlug } from "~/server/places"
 
@@ -39,6 +40,24 @@ export const Route = createFileRoute("/lieux/$slug")({
   ),
   component: PlacePage,
 })
+
+function PlacePointsNotice() {
+  const router = useRouter()
+  const [amount, setAmount] = React.useState(0)
+  React.useEffect(() => {
+    const { pointsEarned, ...state } = router.history.location.state
+    if (!pointsEarned) return
+    setAmount(pointsEarned)
+    // Keep the router's entry and scroll position, but consume the notice once.
+    window.history.replaceState(state, "")
+  }, [router])
+
+  return amount > 0 ? (
+    <p role="status" className="mt-3 text-sm font-semibold text-lagoon-dark">
+      Ton spot est publié. +{formatPoints(amount)}.
+    </p>
+  ) : null
+}
 
 function PlacePage() {
   const { place } = Route.useLoaderData()
@@ -68,6 +87,8 @@ function PlacePage() {
           Retour
         </Link>
       </Button>
+
+      <PlacePointsNotice key={place.id} />
 
       <header className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-x-8">
         <div className="min-w-0 space-y-3">

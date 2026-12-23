@@ -153,7 +153,11 @@ export function PlaceForm({
 
       try {
         const place = await submitPlace({ data: payload })
-        await router.navigate({ to: "/lieux/$slug", params: { slug: place.slug } })
+        await router.navigate({
+          to: "/lieux/$slug",
+          params: { slug: place.slug },
+          state: { pointsEarned: place.pointsEarned },
+        })
       } catch (error) {
         posthog.captureException(error)
         setSubmitError(

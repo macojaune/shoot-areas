@@ -2,8 +2,9 @@ import { useClerk, useUser } from "@clerk/tanstack-react-start"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { useServerFn } from "@tanstack/react-start"
 import { usePostHog } from "@posthog/react"
-import { Bookmark, Camera, Heart, Pencil, Plus, Star, Trash2 } from "lucide-react"
+import { Bookmark, Camera, Heart, Pencil, Plus, Sparkles, Star, Trash2 } from "lucide-react"
 import * as React from "react"
+import { dailyPointsLimits, formatPoints, pointsScale } from "~/lib/points"
 import { socialPlatformOptions } from "~/lib/social-links"
 import { PlaceCard } from "~/components/place-card"
 import { Button } from "~/components/ui/button"
@@ -143,11 +144,27 @@ function ProfilePage() {
         </div>
       </section>
 
-      <section className="grid gap-4 py-8 md:grid-cols-3" aria-label="Mes statistiques">
+      <section
+        className={`grid gap-4 pt-8 ${dashboard.points === null ? "pb-8 md:grid-cols-3" : "sm:grid-cols-2 lg:grid-cols-4"}`}
+        aria-label="Mes statistiques"
+      >
         <Stat label="Spots publiés" value={dashboard.stats.spotCount} icon={Camera} />
         <Stat label="Favoris" value={dashboard.stats.favoriteCount} icon={Heart} />
         <Stat label="Avis publiés" value={dashboard.stats.reviewCount} icon={Star} />
+        {dashboard.points !== null ? (
+          <Stat label="Mes ZIKAK" value={dashboard.points} icon={Sparkles} />
+        ) : null}
       </section>
+      {dashboard.points !== null ? (
+        <p className="max-w-3xl pt-4 pb-8 text-sm leading-6 text-muted">
+          Tes ZIKAK montrent ta participation : {formatPoints(pointsScale.account_created)} pour
+          ton inscription, {pointsScale.place_published} par spot ajouté,{" "}
+          {pointsScale.review_published} par avis sur le spot d’une autre personne, et{" "}
+          {pointsScale.review_photos} de plus avec une image. On compte jusqu’à{" "}
+          {dailyPointsLimits.place_published} spots et {dailyPointsLimits.review_published} avis par
+          24 heures. Un contenu masqué ne compte plus.
+        </p>
+      ) : null}
 
       <section className="grid gap-10 border-t border-line py-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="grid content-start gap-10">

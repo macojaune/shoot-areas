@@ -98,6 +98,7 @@ Core tables live in `src/server/db/schema.ts`:
 - `categories`
 - `categoriesToPlaces`
 - `contributorProfiles`, `placeFavorites`, `placeReviews`, `placeReviewImages`
+- `memberAccounts`, `pointEntries`, `pointBatches`, `pointSyncMembers`, `pointSettings` (points journal and ZIKAK queue, see `POINTS.md`)
 - `communes` (official centres cached for the contribution form)
 
 Images are credited external URLs or direct uploads to a configured R2 bucket via short-lived signed URLs. Keep both paths; do not add another storage system. R2 configuration is optional for public browsing and external-image contributions; verify that configuration before claiming uploads work. Instagram previews additionally require the optional server-only `META_APP_ACCESS_TOKEN`.

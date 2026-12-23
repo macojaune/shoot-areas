@@ -12,4 +12,8 @@ declare module "@tanstack/react-router" {
   interface Register {
     router: ReturnType<typeof getRouter>
   }
+  interface HistoryState {
+    /** Set when arriving on a spot the member has just published. */
+    pointsEarned?: number
+  }
 }

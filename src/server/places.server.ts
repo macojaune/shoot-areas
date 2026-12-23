@@ -8,6 +8,7 @@ import {
 } from "~/server/contributor.server"
 import { db } from "~/server/db/client"
 import { getOptionalAuth } from "~/server/auth.server"
+import { awardPlace, awardReview, getPointsTotal } from "~/server/points.server"
 import {
   categories,
   categoriesToPlaces,
@@ -297,7 +298,8 @@ export async function createPlaceHandler(data: CreatePlaceInput) {
       }
     }
 
-    return place
+    const pointsEarned = await awardPlace(transaction, { id: place.id, userId })
+    return { ...place, pointsEarned }
   })
 
   await capturePublicationEvent({
@@ -321,12 +323,13 @@ export async function createPlaceHandler(data: CreatePlaceInput) {
 
 async function requireVisiblePlace(placeId: number, database: Pick<typeof db, "select">) {
   const [place] = await database
-    .select({ id: places.id })
+    .select({ ownerId: places.createdByClerkId })
     .from(places)
     .where(and(eq(places.id, placeId), isNull(places.hiddenAt)))
     .limit(1)
 
   if (!place) throw new Error("Ce spot n'existe plus.")
+  return place
 }
 
 export async function createSpotReviewHandler(data: CreateSpotReviewInput) {
@@ -364,7 +367,7 @@ export async function createSpotReviewHandler(data: CreateSpotReviewInput) {
   )
 
   const review = await db.transaction(async (transaction) => {
-    await requireVisiblePlace(data.placeId, transaction)
+    const place = await requireVisiblePlace(data.placeId, transaction)
     const [insertedReview] = await transaction
       .insert(placeReviews)
       .values({
@@ -390,7 +393,13 @@ export async function createSpotReviewHandler(data: CreateSpotReviewInput) {
       )
     }
 
-    return insertedReview
+    const pointsEarned = await awardReview(transaction, {
+      id: insertedReview.id,
+      userId,
+      placeOwnerId: place.ownerId,
+      hasPhotos: reviewImages.length > 0,
+    })
+    return { ...insertedReview, pointsEarned }
   })
 
   await capturePublicationEvent({
@@ -451,7 +460,7 @@ export async function togglePlaceFavoriteHandler(data: { placeId: number }) {
 
 export async function getProfileDashboardHandler(): Promise<ProfileDashboard> {
   const userId = await requireCurrentUserId()
-  const [spotRows, favoriteRows, reviewCountRows] = await Promise.all([
+  const [spotRows, favoriteRows, reviewCountRows, points] = await Promise.all([
     db
       .select()
       .from(places)
@@ -472,6 +481,7 @@ export async function getProfileDashboardHandler(): Promise<ProfileDashboard> {
         isNull(placeReviews.hiddenAt),
         isNull(places.hiddenAt),
       )),
+    getPointsTotal(userId),
   ])
   const [spots, favorites] = await Promise.all([
     hydratePlaces(spotRows),
@@ -481,6 +491,7 @@ export async function getProfileDashboardHandler(): Promise<ProfileDashboard> {
   return {
     spots,
     favorites,
+    points,
     stats: {
       spotCount: spots.length,
       favoriteCount: favorites.length,

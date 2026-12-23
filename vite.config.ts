@@ -14,5 +14,10 @@ export default defineConfig({
       "~": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },
-  plugins: [tanstackStart(), nitro(), tailwindcss(), react()],
+  plugins: [
+    tanstackStart(),
+    nitro({ plugins: ["./src/server/asset-cache.ts", "./src/server/zikak/nitro-plugin.ts"] }),
+    tailwindcss(),
+    react(),
+  ],
 })
