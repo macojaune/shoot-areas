@@ -106,6 +106,8 @@ const favoriteInputSchema = z.object({
 export type ProfileDashboard = {
   spots: PlaceListItem[]
   favorites: PlaceListItem[]
+  /** null when this member does not collect points. */
+  points: number | null
   stats: {
     spotCount: number
     favoriteCount: number

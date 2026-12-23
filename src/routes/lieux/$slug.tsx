@@ -1,4 +1,4 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router"
+import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router"
 import {
   ArrowLeft,
   Building2,
@@ -19,6 +19,7 @@ import {
   RatingSummary,
   SpotReviews,
 } from "~/components/spot-reviews"
+import { formatPoints } from "~/lib/points"
 import { navigationUrl } from "~/lib/utils"
 import { getPlaceBySlug } from "~/server/places"
 
@@ -58,6 +59,13 @@ function PlacePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Read after mount: the server render does not know the browser history state.
+  const router = useRouter()
+  const [pointsEarned, setPointsEarned] = React.useState(0)
+  React.useEffect(() => {
+    setPointsEarned(router.history.location.state.pointsEarned ?? 0)
+  }, [router, place.id])
+
   const navUrl = navigationUrl(place.latitude, place.longitude)
 
   return (
@@ -68,6 +76,12 @@ function PlacePage() {
           Retour
         </Link>
       </Button>
+
+      {pointsEarned > 0 ? (
+        <p role="status" className="mt-3 text-sm font-semibold text-lagoon">
+          Ton spot est publié. +{formatPoints(pointsEarned)}.
+        </p>
+      ) : null}
 
       <header className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-x-8">
         <div className="min-w-0 space-y-3">

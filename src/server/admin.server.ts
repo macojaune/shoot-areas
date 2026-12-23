@@ -4,6 +4,7 @@ import type { ModerationAction, ModerationList } from "./admin-contract"
 import { getOptionalAuth } from "./auth.server"
 import { db } from "./db/client"
 import { placeReviews, places } from "./db/schema"
+import { adjustPointsAfterModeration } from "./points.server"
 
 const PAGE_SIZE = 30
 
@@ -95,16 +96,17 @@ export async function moderateItem(input: ModerationAction) {
   const where = eq(table.id, input.id)
   const hidden = input.action === "hide"
 
-  async function apply(database: Pick<typeof db, "select" | "update">) {
-    const [current] = await database.select({ hiddenAt: table.hiddenAt }).from(table).where(where)
+  return db.transaction(async (transaction) => {
+    const [current] = await transaction.select({ hiddenAt: table.hiddenAt }).from(table).where(where)
     if (!current) return null
 
     const wasHidden = current.hiddenAt !== null
     const wouldChange = wasHidden !== hidden
     if (wouldChange && !input.dryRun) {
-      await database.update(table)
+      await transaction.update(table)
         .set({ hiddenAt: hidden ? new Date().toISOString() : null })
         .where(where)
+      await adjustPointsAfterModeration(transaction, { resource: input.resource, id: input.id, hidden })
     }
 
     return {
@@ -114,9 +116,7 @@ export async function moderateItem(input: ModerationAction) {
       wouldChange,
       changed: wouldChange && !input.dryRun,
     }
-  }
-
-  return input.dryRun ? apply(db) : db.transaction(apply)
+  })
 }
 
 export async function listAdminUiItems(input: ModerationList) {

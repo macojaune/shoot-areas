@@ -191,6 +191,75 @@ export const placeFavorites = sqliteTable(
   })
 )
 
+// Accounts live in Clerk. This keeps when each one was created and first seen here.
+export const memberAccounts = sqliteTable("member_accounts", {
+  clerkUserId: text("clerk_user_id").primaryKey(),
+  accountCreatedAt: text("account_created_at").notNull(),
+  firstSeenAt: text("first_seen_at").notNull(),
+})
+
+// Frozen payloads sent to ZIKAK. Never edited: a retry sends the same bytes.
+export const pointBatches = sqliteTable("point_batches", {
+  id: text("id").primaryKey(),
+  applicationId: text("application_id").notNull(),
+  clerkUserId: text("clerk_user_id").notNull(),
+  payload: text("payload").notNull(),
+  createdAt: text("created_at").notNull(),
+  receipt: text("receipt"),
+  sentAt: text("sent_at"),
+})
+
+// Append-only journal. No foreign key to the content: a deletion must not erase history.
+export const pointEntries = sqliteTable(
+  "point_entries",
+  {
+    id: int("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
+    reference: text("reference").notNull(),
+    clerkUserId: text("clerk_user_id").notNull(),
+    kind: text("kind", {
+      enum: [
+        "account_created",
+        "place_published",
+        "review_published",
+        "review_photos",
+        "content_hidden",
+        "content_restored",
+      ],
+    }).notNull(),
+    // Zero records an action that earned nothing, see note. It is never sent.
+    amount: int("amount").notNull(),
+    note: text("note", { enum: ["daily_limit", "own_place"] }),
+    resource: text("resource", { enum: ["accounts", "places", "reviews"] }).notNull(),
+    resourceId: int("resource_id"),
+    createdAt: text("created_at").notNull(),
+    batchId: text("batch_id").references(() => pointBatches.id),
+  },
+  (table) => ({
+    referenceIdx: uniqueIndex("point_entries_reference_idx").on(table.reference),
+    memberIdx: index("point_entries_member_idx").on(table.clerkUserId, table.batchId),
+    resourceIdx: index("point_entries_resource_idx").on(table.resource, table.resourceId),
+  })
+)
+
+// One row per member with something to send: a failure only holds back that member.
+export const pointSyncMembers = sqliteTable("point_sync_members", {
+  clerkUserId: text("clerk_user_id").primaryKey(),
+  status: text("status", { enum: ["ready", "waiting", "identity_pending", "blocked"] })
+    .notNull()
+    .default("ready"),
+  linkedAt: text("linked_at"),
+  attempts: int("attempts").notNull().default(0),
+  nextAttemptAt: int("next_attempt_at").notNull().default(0),
+  claimId: text("claim_id"),
+  leaseUntil: int("lease_until").notNull().default(0),
+  errorCode: text("error_code"),
+})
+
+export const pointSettings = sqliteTable("point_settings", {
+  key: text("key", { enum: ["journal_started_at", "zikak_application_id"] }).primaryKey(),
+  value: text("value").notNull(),
+})
+
 export const placesRelations = relations(places, ({ many }) => ({
   categories: many(categoriesToPlaces),
   images: many(placeImages),

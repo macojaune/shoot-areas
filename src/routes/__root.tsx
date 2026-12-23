@@ -9,10 +9,12 @@ import {
   Scripts,
   createRootRoute,
 } from "@tanstack/react-router"
+import { useServerFn } from "@tanstack/react-start"
 import { PostHogProvider, usePostHog } from "@posthog/react"
 import * as React from "react"
 import appCss from "~/styles/app.css?url"
 import { Button } from "~/components/ui/button"
+import { registerCurrentAccount } from "~/server/points"
 import { NavigationFeedback } from "~/components/navigation-feedback"
 import { isClerkClientConfigured } from "~/lib/clerk"
 
@@ -142,6 +144,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
             </footer>
           </div>
           {clerkConfigured ? <PostHogUserIdentifier /> : null}
+          {clerkConfigured ? <AccountRegistration /> : null}
         </MaybeClerkProvider>
         </PostHogProvider>
         <Scripts />
@@ -206,6 +209,21 @@ function PostHogUserIdentifier() {
       posthog.identify(user.id)
     }
   }, [isLoaded, isSignedIn, user?.id, posthog])
+
+  return null
+}
+
+/** Records the account once Clerk has signed the member in. Safe to repeat. */
+function AccountRegistration() {
+  const { user } = useUser()
+  const userId = user?.id
+  const register = useServerFn(registerCurrentAccount)
+
+  React.useEffect(() => {
+    if (!userId) return
+    // A failure stays silent: the next page load tries again.
+    void register().catch(() => undefined)
+  }, [userId, register])
 
   return null
 }

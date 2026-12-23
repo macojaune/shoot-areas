@@ -28,7 +28,8 @@ La clé associe le slug au numéro du lieu à partir de 1. Exemple fictif
 `{"serie-test:1":{"title":"Parc exemple","city":"Commune","country":"Territoire","detail":"Entrée à confirmer."}}`.
 Seul « Reprendre » remplit les champs vides. Les pistes ne fixent aucune coordonnée.
 
-Voir [la modération](./ADMIN.md) et [le contact et les données fictives](./CONTACT.md).
+Voir [la modération](./ADMIN.md), [le contact et les données fictives](./CONTACT.md)
+et [les points et ZIKAK](./POINTS.md).
 
 ## Stack
 
