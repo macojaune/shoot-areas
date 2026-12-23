@@ -22,6 +22,7 @@ import { Route as SignInSplatRouteImport } from './routes/sign-in.$'
 import { Route as LieuxSlugRouteImport } from './routes/lieux/$slug'
 import { Route as EclaireursUserIdRouteImport } from './routes/eclaireurs/$userId'
 import { Route as ApiAdminRouteImport } from './routes/api/admin'
+import { Route as ApiMacomisyonStudioRouteImport } from './routes/api/macomisyon/studio'
 
 const SpotsRoute = SpotsRouteImport.update({
   id: '/spots',
@@ -88,6 +89,11 @@ const ApiAdminRoute = ApiAdminRouteImport.update({
   path: '/api/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMacomisyonStudioRoute = ApiMacomisyonStudioRouteImport.update({
+  id: '/api/macomisyon/studio',
+  path: '/api/macomisyon/studio',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -103,6 +109,7 @@ export interface FileRoutesByFullPath {
   '/lieux/$slug': typeof LieuxSlugRoute
   '/sign-in/$': typeof SignInSplatRoute
   '/sign-up/$': typeof SignUpSplatRoute
+  '/api/macomisyon/studio': typeof ApiMacomisyonStudioRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -118,6 +125,7 @@ export interface FileRoutesByTo {
   '/lieux/$slug': typeof LieuxSlugRoute
   '/sign-in/$': typeof SignInSplatRoute
   '/sign-up/$': typeof SignUpSplatRoute
+  '/api/macomisyon/studio': typeof ApiMacomisyonStudioRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -134,6 +142,7 @@ export interface FileRoutesById {
   '/lieux/$slug': typeof LieuxSlugRoute
   '/sign-in/$': typeof SignInSplatRoute
   '/sign-up/$': typeof SignUpSplatRoute
+  '/api/macomisyon/studio': typeof ApiMacomisyonStudioRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -151,6 +160,7 @@ export interface FileRouteTypes {
     | '/lieux/$slug'
     | '/sign-in/$'
     | '/sign-up/$'
+    | '/api/macomisyon/studio'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -166,6 +176,7 @@ export interface FileRouteTypes {
     | '/lieux/$slug'
     | '/sign-in/$'
     | '/sign-up/$'
+    | '/api/macomisyon/studio'
   id:
     | '__root__'
     | '/'
@@ -181,6 +192,7 @@ export interface FileRouteTypes {
     | '/lieux/$slug'
     | '/sign-in/$'
     | '/sign-up/$'
+    | '/api/macomisyon/studio'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -197,6 +209,7 @@ export interface RootRouteChildren {
   LieuxSlugRoute: typeof LieuxSlugRoute
   SignInSplatRoute: typeof SignInSplatRoute
   SignUpSplatRoute: typeof SignUpSplatRoute
+  ApiMacomisyonStudioRoute: typeof ApiMacomisyonStudioRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -292,6 +305,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/macomisyon/studio': {
+      id: '/api/macomisyon/studio'
+      path: '/api/macomisyon/studio'
+      fullPath: '/api/macomisyon/studio'
+      preLoaderRoute: typeof ApiMacomisyonStudioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -309,6 +329,7 @@ const rootRouteChildren: RootRouteChildren = {
   LieuxSlugRoute: LieuxSlugRoute,
   SignInSplatRoute: SignInSplatRoute,
   SignUpSplatRoute: SignUpSplatRoute,
+  ApiMacomisyonStudioRoute: ApiMacomisyonStudioRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
