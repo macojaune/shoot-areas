@@ -40,6 +40,9 @@ const { getZikakConfig } = await import("../../src/server/zikak/config")
 const { runSyncPass } = await import("../../src/server/zikak/worker")
 const { getSyncStatus, retryMembers } = await import("../../src/server/zikak/outbox")
 const { dailyPointsLimits, pointsScale } = await import("../../src/lib/points")
+const ACCOUNT = pointsScale.account_created
+const PLACE = pointsScale.place_published
+const PHOTO_REVIEW = pointsScale.review_published + pointsScale.review_photos
 
 const config = { origin: "https://zikak.example", applicationId: "shootareas-dev", token: "t".repeat(43) }
 const image = { externalUrl: "https://images.example/photo.jpg" }
@@ -155,7 +158,7 @@ describe("local journal", () => {
       [`review:${review.id + 1}`, "user_carol"],
     ])
     viewerId = "user_bob"
-    expect((await places.getProfileDashboardHandler()).points).toBe(8)
+    expect((await places.getProfileDashboardHandler()).points).toBe(PHOTO_REVIEW)
   })
 
   test("the action and its points commit together or not at all", async () => {
@@ -226,20 +229,20 @@ describe("local journal", () => {
       moderateItem({ resource, id, action, dryRun })
 
     await act("places", place.id, "hide", true)
-    expect(await total("user_alice")).toBe(10)
+    expect(await total("user_alice")).toBe(PLACE)
     await act("places", place.id, "hide")
     await act("places", place.id, "hide")
     expect(await total("user_alice")).toBe(0)
-    expect(await total("user_bob")).toBe(8)
+    expect(await total("user_bob")).toBe(PHOTO_REVIEW)
     await act("places", place.id, "restore")
     await act("places", place.id, "restore")
     await act("places", place.id, "hide")
     await act("places", place.id, "restore")
-    expect(await total("user_alice")).toBe(10)
+    expect(await total("user_alice")).toBe(PLACE)
     await act("reviews", review.id, "hide")
     expect(await total("user_bob")).toBe(0)
     await act("reviews", review.id, "restore")
-    expect(await total("user_bob")).toBe(8)
+    expect(await total("user_bob")).toBe(PHOTO_REVIEW)
   })
 
   test("the backfill simulates by default, then applies once", async () => {
@@ -257,12 +260,12 @@ describe("local journal", () => {
     const accounts = [{ id: "user_bob", createdAt: Date.parse("2025-11-01") }, { id: "user_admin", createdAt: 0 }]
 
     const plan = await points.backfillPoints({ apply: false, accounts })
-    expect(plan).toMatchObject({ applied: false, members: 1, points: 21, excludedEntries: 2 })
+    expect(plan).toMatchObject({ applied: false, members: 1, points: ACCOUNT + PLACE + PHOTO_REVIEW, excludedEntries: 2 })
     expect(JSON.stringify(plan)).not.toContain("user_")
     expect(await journal()).toHaveLength(0)
     expect(await db.select().from(schema.memberAccounts)).toHaveLength(0)
 
-    expect(await points.backfillPoints({ apply: true, accounts })).toMatchObject({ applied: true, points: 21 })
+    expect(await points.backfillPoints({ apply: true, accounts })).toMatchObject({ applied: true, points: ACCOUNT + PLACE + PHOTO_REVIEW })
     expect((await journal()).map(({ reference }) => reference)).toEqual([
       "account:user_bob", `place:${visible!.id}`, `review:${review!.id}`, `review:${review!.id}:photos`,
     ])
@@ -303,14 +306,14 @@ describe("sending to ZIKAK", () => {
     viewerId = "user_bob"
     await publishReview(place.id, [image])
     await runSyncPass(db, config, { fetch: zikak.fetcher, getUser })
-    expect(Object.fromEntries(zikak.balances)).toEqual({ user_alice: 10, user_bob: 8 })
+    expect(Object.fromEntries(zikak.balances)).toEqual({ user_alice: PLACE, user_bob: PHOTO_REVIEW })
     expect(zikak.requests.map(({ path }) => path)).toEqual([
       "subjects/resolve", "point-batches", "subjects/resolve", "point-batches",
     ])
     expect(zikak.requests[1]!.body).not.toContain("@")
     await runSyncPass(db, config, { fetch: zikak.fetcher, getUser })
     expect(zikak.requests).toHaveLength(4)
-    expect(await getSyncStatus(db)).toMatchObject({ journal: { waitingEntries: 0, sentPoints: 18 }, waitingMembers: [] })
+    expect(await getSyncStatus(db)).toMatchObject({ journal: { waitingEntries: 0, sentPoints: PLACE + PHOTO_REVIEW }, waitingMembers: [] })
   })
 
   test("an outage never blocks publishing and a lost answer is replayed without double credit", async () => {
@@ -320,7 +323,7 @@ describe("sending to ZIKAK", () => {
     zikak.state.offline = true
     await publishPlace()
     await pass()
-    expect((await publishPlace()).pointsEarned).toBe(10)
+    expect((await publishPlace()).pointsEarned).toBe(PLACE)
     expect(await batches()).toHaveLength(0)
     await pass()
     expect(zikak.requests).toHaveLength(1)
@@ -335,7 +338,7 @@ describe("sending to ZIKAK", () => {
     now += 3_600_000
     await pass()
     await pass()
-    expect(zikak.balances.get("user_alice")).toBe(30)
+    expect(zikak.balances.get("user_alice")).toBe(3 * PLACE)
     const sent = zikak.requests.filter(({ path }) => path === "point-batches").map(({ body }) => body)
     expect(sent[0]).toBe(frozen!.payload)
     expect(sent[1]).toBe(frozen!.payload)
@@ -351,7 +354,7 @@ describe("sending to ZIKAK", () => {
     viewerId = "user_bob"
     await publishPlace()
     await pass()
-    expect(zikak.balances.get("user_bob")).toBe(10)
+    expect(zikak.balances.get("user_bob")).toBe(PLACE)
     expect((await batches()).map(({ clerkUserId }) => clerkUserId)).toEqual(["user_bob"])
     expect((await getSyncStatus(db)).waitingMembers).toEqual([
       { status: "identity_pending", errorCode: "IDENTITY_PENDING", members: 1 },
@@ -359,7 +362,7 @@ describe("sending to ZIKAK", () => {
     zikak.pending.clear()
     now += 3_600_000
     await pass()
-    expect(zikak.balances.get("user_alice")).toBe(10)
+    expect(zikak.balances.get("user_alice")).toBe(PLACE)
 
     // The link is removed on the ZIKAK side afterwards: back to identity, same frozen batch.
     zikak.pending.add("user_alice")
@@ -370,7 +373,7 @@ describe("sending to ZIKAK", () => {
     zikak.pending.clear()
     now += 3_600_000
     await pass()
-    expect(zikak.balances.get("user_alice")).toBe(20)
+    expect(zikak.balances.get("user_alice")).toBe(2 * PLACE)
     expect(zikak.requests.at(-1)!.body).toBe(frozen!.payload)
   })
 
@@ -384,12 +387,12 @@ describe("sending to ZIKAK", () => {
     viewerId = "user_bob"
     await publishPlace()
     await pass()
-    expect(zikak.balances.get("user_bob")).toBe(10)
+    expect(zikak.balances.get("user_bob")).toBe(PLACE)
     expect((await getSyncStatus(db)).waitingMembers).toEqual([{ status: "blocked", errorCode: "HTTP_422", members: 1 }])
     const count = zikak.requests.length
     await pass()
     expect(zikak.requests).toHaveLength(count)
-    zikak.balances.set("user_alice", 10)
+    zikak.balances.set("user_alice", PLACE)
     expect(await retryMembers(db)).toBe(1)
     await pass()
     expect(zikak.balances.get("user_alice")).toBe(0)
@@ -407,7 +410,7 @@ describe("sending to ZIKAK", () => {
     zikak.state.status = 0
     now += 3_600_000
     await runSyncPass(db, config, { fetch: zikak.fetcher, getUser, now: () => now })
-    expect([...zikak.balances.values()]).toEqual([10, 10])
+    expect([...zikak.balances.values()]).toEqual([PLACE, PLACE])
   })
 
   test("concurrent workers send each batch once and a crashed lease is taken over", async () => {
@@ -418,9 +421,9 @@ describe("sending to ZIKAK", () => {
     await publishPlace()
     await db.update(schema.pointSyncMembers).set({ claimId: "crashed", leaseUntil: Date.now() + 60_000 })
     await runSyncPass(db, config, dependencies)
-    expect(zikak.balances.get("user_alice")).toBe(10)
+    expect(zikak.balances.get("user_alice")).toBe(PLACE)
     await runSyncPass(db, config, { ...dependencies, now: () => Date.now() + 61_000 })
-    expect(zikak.balances.get("user_alice")).toBe(20)
+    expect(zikak.balances.get("user_alice")).toBe(2 * PLACE)
     expect(await db.select().from(schema.pointSyncMembers).where(eq(schema.pointSyncMembers.status, "ready"))).toHaveLength(1)
   })
 
