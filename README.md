@@ -77,6 +77,12 @@ variable `VITE_`. Pour la recette, utiliser uniquement l’instance Clerk de tes
 La connexion conserve la destination demandée. Les favoris sont privés ; la bio,
 les réseaux sociaux, les contributions et leurs crédits sont publics.
 
+## Studio Maco'misyon
+
+`GET /api/macomisyon/studio?offset=0&limit=48` est public. Chaque photo de lieu ou d’avis visible donne une entrée dans `photos`, avec son crédit. Seules les images HTTPS WebP et JPEG de `cdn.macojaune.com` ou de l’hôte de `R2_PUBLIC_URL` sont retenues. `total` compte ces photos. Reprendre à `nextOffset` jusqu’à obtenir `null`. Par défaut, la première page contient au plus 12 photos. Un décalage négatif ou une limite hors de 1 à 48 renvoie une erreur 400.
+
+Dans `counts`, `accounts` vaut `null` si Clerk est indisponible. `reviews` et `spots` comptent les avis et les lieux visibles hors administrateurs et valent `null` si `ADMIN_CLERK_USER_IDS` est vide. La réponse peut être mise en cache 60 secondes.
+
 ## Communes
 
 La saisie d’une commune propose jusqu’à huit résultats de l’API officielle
