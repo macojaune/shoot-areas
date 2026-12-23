@@ -12,9 +12,13 @@ pour les actions suivantes.
 | Action | Points | Plafond sur 24 heures |
 | --- | --- | --- |
 | Compte créé | 3 | une seule fois |
-| Lieu ajouté | 10 | 5 lieux |
-| Avis sur le lieu d’une autre personne | 5 | 10 avis |
-| Avis avec au moins une image | 3 de plus | suit l’avis |
+| Lieu ajouté | 5 | 5 lieux |
+| Avis sur le lieu d’une autre personne | 3 | 5 avis |
+| Avis avec au moins une image | 1 de plus | suit l’avis |
+
+Les montants suivent l’effort, avec les mêmes repères que les autres projets reliés à
+ZIKAK : 3 pour un compte ou un commentaire, environ 1 par euro dépensé. Sur le site,
+les points s’appellent toujours « ZIKAK ».
 
 - Un avis sur son propre lieu et un contenu au-delà du plafond sont publiés sans point.
 - Un avis ne peut pas être modifié dans l’application. Aucun recalcul n’existe.

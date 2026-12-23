@@ -152,12 +152,12 @@ function ProfilePage() {
         <Stat label="Favoris" value={dashboard.stats.favoriteCount} icon={Heart} />
         <Stat label="Avis publiés" value={dashboard.stats.reviewCount} icon={Star} />
         {dashboard.points !== null ? (
-          <Stat label="Mes points" value={dashboard.points} icon={Sparkles} />
+          <Stat label="Mes ZIKAK" value={dashboard.points} icon={Sparkles} />
         ) : null}
       </section>
       {dashboard.points !== null ? (
         <p className="max-w-3xl pt-4 pb-8 text-sm leading-6 text-muted">
-          Tes points montrent ta participation : {formatPoints(pointsScale.account_created)} pour
+          Tes ZIKAK montrent ta participation : {formatPoints(pointsScale.account_created)} pour
           ton inscription, {pointsScale.place_published} par spot ajouté,{" "}
           {pointsScale.review_published} par avis sur le spot d’une autre personne, et{" "}
           {pointsScale.review_photos} de plus avec une image. On compte jusqu’à{" "}
