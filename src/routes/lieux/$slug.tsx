@@ -41,6 +41,24 @@ export const Route = createFileRoute("/lieux/$slug")({
   component: PlacePage,
 })
 
+function PlacePointsNotice() {
+  const router = useRouter()
+  const [amount, setAmount] = React.useState(0)
+  React.useEffect(() => {
+    const { pointsEarned, ...state } = router.history.location.state
+    if (!pointsEarned) return
+    setAmount(pointsEarned)
+    // Keep the router's entry and scroll position, but consume the notice once.
+    window.history.replaceState(state, "")
+  }, [router])
+
+  return amount > 0 ? (
+    <p role="status" className="mt-3 text-sm font-semibold text-lagoon-dark">
+      Ton spot est publié. +{formatPoints(amount)}.
+    </p>
+  ) : null
+}
+
 function PlacePage() {
   const { place } = Route.useLoaderData()
   const posthog = usePostHog()
@@ -59,13 +77,6 @@ function PlacePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Read after mount: the server render does not know the browser history state.
-  const router = useRouter()
-  const [pointsEarned, setPointsEarned] = React.useState(0)
-  React.useEffect(() => {
-    setPointsEarned(router.history.location.state.pointsEarned ?? 0)
-  }, [router, place.id])
-
   const navUrl = navigationUrl(place.latitude, place.longitude)
 
   return (
@@ -77,11 +88,7 @@ function PlacePage() {
         </Link>
       </Button>
 
-      {pointsEarned > 0 ? (
-        <p role="status" className="mt-3 text-sm font-semibold text-lagoon">
-          Ton spot est publié. +{formatPoints(pointsEarned)}.
-        </p>
-      ) : null}
+      <PlacePointsNotice key={place.id} />
 
       <header className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-x-8">
         <div className="min-w-0 space-y-3">

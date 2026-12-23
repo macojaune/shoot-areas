@@ -44,6 +44,17 @@ Variables réservées au serveur, au runtime uniquement :
 Une base reste liée à la première application utilisée, pour éviter un double crédit.
 Les emails lus chez Clerk ne partent que vers ZIKAK et ne sont pas enregistrés ici.
 
+## Première participation
+
+Le total du profil vient du journal de ShootAreas. Il est donc visible dès la
+publication, même si ZIKAK n’a pas encore reçu les points.
+
+Avec une adresse vérifiée par Clerk et sans piste contradictoire, ZIKAK rattache
+la personne au seul membre correspondant ou crée un membre si elle est inconnue.
+Si les preuves manquent ou se contredisent, les points restent sur ShootAreas.
+La file réessaie automatiquement et ZIKAK permet d’examiner le dossier dans
+Membres. Les autres personnes continuent à recevoir leurs points.
+
 ## Suivre et corriger
 
 ```bash
@@ -55,8 +66,11 @@ bun run points retry --target <base>
 
 La commande agit sur la base de `DATABASE_URL`. Une écriture exige de confirmer cette
 base avec `--target`. Sans `--apply`, `backfill` simule. Il ignore les plafonds et
-compte les comptes, lieux et avis visibles antérieurs au journal. Si l’envoi est actif,
+repère les comptes, lieux et avis visibles encore absents du journal. Si l’envoi est actif,
 les points rattrapés partent ensuite vers ZIKAK.
+
+Quand l’envoi est à jour, `waitingEntries` vaut zéro et `waitingMembers` est vide.
+Une action sans gain reste dans le journal mais ne part jamais vers ZIKAK.
 
 | État | Sens |
 | --- | --- |

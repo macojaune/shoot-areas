@@ -114,10 +114,10 @@ function RootDocument({ children }: { children: React.ReactNode }) {
                 <p className="mb-7 text-center text-sm text-paper/80">
                   Projet cadré sans trépied par{" "}
                   <a
-                    href="https://marvinl.com"
+                    href="https://macojaune.com"
                     className="font-semibold underline decoration-sun underline-offset-4 hover:text-sun"
                   >
-                    MarvinL.com
+                    macojaune
                   </a>
                   .
                 </p>

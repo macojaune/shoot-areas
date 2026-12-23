@@ -49,7 +49,7 @@ function ContactPage() {
           href={contactFallbackUrl}
           className="font-semibold text-ink underline decoration-clay underline-offset-4"
         >
-          écrire à Marvin sur Telegram
+          écrire à macojaune sur Telegram
         </a>
         . Précisez que votre message concerne Shootareas.
       </p>

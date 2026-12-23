@@ -535,7 +535,7 @@ function ReviewForm({ placeId }: { placeId: number }) {
             className={cn(
               "min-h-5 text-sm font-semibold",
               status === "error" && "text-clay",
-              status === "success" && "text-lagoon"
+              status === "success" && "text-lagoon-dark"
             )}
             aria-live="polite"
           >
