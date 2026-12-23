@@ -60,7 +60,7 @@ function RootComponent() {
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   const clerkConfigured = isClerkClientConfigured()
-  const posthogToken = import.meta.env.VITE_PUBLIC_POSTHOG_PROJECT_TOKEN
+  const posthogToken = import.meta.env.VITE_PUBLIC_POSTHOG_PROJECT_TOKEN ?? ""
   const posthogHost =
     import.meta.env.VITE_PUBLIC_POSTHOG_HOST || "https://eu.i.posthog.com"
 
