@@ -11,12 +11,6 @@ export const pointsScale = {
   review_photos: 1,
 } as const
 
-/** Rewarded actions per member over 24 rolling hours. Beyond that, content is still published. */
-export const dailyPointsLimits = {
-  place_published: 5,
-  review_published: 5,
-} as const
-
 export function formatPoints(amount: number) {
   return `${amount.toLocaleString("fr-FR")} ZIKAK`
 }

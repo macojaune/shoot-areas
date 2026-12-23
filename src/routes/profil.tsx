@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start"
 import { usePostHog } from "@posthog/react"
 import { Bookmark, Camera, Heart, Pencil, Plus, Sparkles, Star, Trash2 } from "lucide-react"
 import * as React from "react"
-import { dailyPointsLimits, formatPoints, pointsScale } from "~/lib/points"
+import { formatPoints, pointsScale } from "~/lib/points"
 import { socialPlatformOptions } from "~/lib/social-links"
 import { PlaceCard } from "~/components/place-card"
 import { Button } from "~/components/ui/button"
@@ -160,9 +160,7 @@ function ProfilePage() {
           Tes ZIKAK montrent ta participation : {formatPoints(pointsScale.account_created)} pour
           ton inscription, {pointsScale.place_published} par spot ajouté,{" "}
           {pointsScale.review_published} par avis sur le spot d’une autre personne, et{" "}
-          {pointsScale.review_photos} de plus avec une image. On compte jusqu’à{" "}
-          {dailyPointsLimits.place_published} spots et {dailyPointsLimits.review_published} avis par
-          24 heures. Un contenu masqué ne compte plus.
+          {pointsScale.review_photos} de plus avec une image. Un contenu masqué ne compte plus.
         </p>
       ) : null}
 

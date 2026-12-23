@@ -39,7 +39,7 @@ const { moderateItem } = await import("../../src/server/admin.server")
 const { getZikakConfig } = await import("../../src/server/zikak/config")
 const { runSyncPass } = await import("../../src/server/zikak/worker")
 const { getSyncStatus, retryMembers } = await import("../../src/server/zikak/outbox")
-const { dailyPointsLimits, pointsScale } = await import("../../src/lib/points")
+const { pointsScale } = await import("../../src/lib/points")
 const ACCOUNT = pointsScale.account_created
 const PLACE = pointsScale.place_published
 const PHOTO_REVIEW = pointsScale.review_published + pointsScale.review_photos
@@ -179,17 +179,10 @@ describe("local journal", () => {
     expect((await journal()).slice(1)).toMatchObject([{ amount: 0, note: "own_place" }, { amount: 0, note: "own_place" }])
   })
 
-  test("content beyond the daily limit is published without points, then the limit reopens", async () => {
-    for (let index = 0; index < dailyPointsLimits.place_published; index += 1) {
-      expect((await publishPlace()).pointsEarned).toBe(pointsScale.place_published)
+  test("every contribution earns points, without a daily limit", async () => {
+    for (let index = 0; index < 12; index += 1) {
+      expect((await publishPlace()).pointsEarned).toBe(PLACE)
     }
-    expect((await publishPlace()).pointsEarned).toBe(0)
-    expect((await journal()).at(-1)).toMatchObject({ amount: 0, note: "daily_limit" })
-    viewerId = "user_bob"
-    expect((await publishPlace()).pointsEarned).toBe(pointsScale.place_published)
-    viewerId = "user_alice"
-    await db.update(schema.pointEntries).set({ createdAt: new Date(Date.now() - 25 * 3_600_000).toISOString() })
-    expect((await publishPlace()).pointsEarned).toBe(pointsScale.place_published)
   })
 
   test("site administrators do not collect points", async () => {

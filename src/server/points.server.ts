@@ -1,6 +1,6 @@
 import { clerkClient } from "@clerk/tanstack-react-start/server"
-import { and, eq, gt, isNull, sql } from "drizzle-orm"
-import { dailyPointsLimits, pointsScale } from "~/lib/points"
+import { and, eq, isNull, sql } from "drizzle-orm"
+import { pointsScale } from "~/lib/points"
 import { getOptionalAuth } from "~/server/auth.server"
 import { db } from "~/server/db/client"
 import {
@@ -14,8 +14,6 @@ import {
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
 type Entry = typeof pointEntries.$inferInsert
-
-const DAY_MS = 24 * 60 * 60_000
 
 /** The people running the site do not collect points on it. */
 export function earnsPoints(userId: string) {
@@ -31,19 +29,6 @@ async function insertEntries(transaction: Transaction, entries: Entry[]) {
     .onConflictDoNothing({ target: pointEntries.reference })
     .returning({ amount: pointEntries.amount })
   return inserted.reduce((total, entry) => total + entry.amount, 0)
-}
-
-async function reachedDailyLimit(transaction: Transaction, userId: string, kind: keyof typeof dailyPointsLimits) {
-  const [row] = await transaction
-    .select({ count: sql<number>`count(*)` })
-    .from(pointEntries)
-    .where(and(
-      eq(pointEntries.clerkUserId, userId),
-      eq(pointEntries.kind, kind),
-      gt(pointEntries.amount, 0),
-      gt(pointEntries.createdAt, new Date(Date.now() - DAY_MS).toISOString()),
-    ))
-  return Number(row?.count ?? 0) >= dailyPointsLimits[kind]
 }
 
 function accountEntry(userId: string, createdAt: string): Entry {
@@ -99,10 +84,7 @@ function reviewEntries(
 /** Call inside the transaction that publishes the place. Returns the points earned. */
 export async function awardPlace(transaction: Transaction, place: { id: number; userId: string }) {
   if (!earnsPoints(place.userId)) return 0
-  const limited = await reachedDailyLimit(transaction, place.userId, "place_published")
-  return insertEntries(transaction, [
-    placeEntry({ ...place, createdAt: new Date().toISOString() }, limited ? "daily_limit" : null),
-  ])
+  return insertEntries(transaction, [placeEntry({ ...place, createdAt: new Date().toISOString() })])
 }
 
 /** Call inside the transaction that publishes the review. Returns the points earned. */
@@ -113,7 +95,6 @@ export async function awardReview(
   if (!earnsPoints(review.userId)) return 0
   let note: Entry["note"] = null
   if (review.placeOwnerId === review.userId) note = "own_place"
-  else if (await reachedDailyLimit(transaction, review.userId, "review_published")) note = "daily_limit"
   return insertEntries(transaction, reviewEntries({ ...review, createdAt: new Date().toISOString() }, note))
 }
 
