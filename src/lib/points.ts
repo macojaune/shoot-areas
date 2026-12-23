@@ -4,7 +4,7 @@
  * the journal keeps what each past action earned.
  */
 export const pointsScale = {
-  account_created: 3,
+  account_created: 5,
   place_published: 5,
   review_published: 3,
   /** Added to the review when it comes with at least one image. */
