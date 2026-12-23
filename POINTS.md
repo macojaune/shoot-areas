@@ -6,21 +6,22 @@ configuration absente ne bloque jamais une publication, et rien n’est perdu.
 
 ## Barème
 
-Montants et plafonds se règlent dans `src/lib/points.ts`. Un changement ne vaut que
+Les montants se règlent dans `src/lib/points.ts`. Un changement ne vaut que
 pour les actions suivantes.
 
-| Action | Points | Plafond sur 24 heures |
-| --- | --- | --- |
-| Compte créé | 3 | une seule fois |
-| Lieu ajouté | 5 | 5 lieux |
-| Avis sur le lieu d’une autre personne | 3 | 5 avis |
-| Avis avec au moins une image | 1 de plus | suit l’avis |
+| Action | ZIKAK |
+| --- | --- |
+| Compte créé, une seule fois | 3 |
+| Lieu ajouté | 5 |
+| Avis sur le lieu d’une autre personne | 3 |
+| Avis avec au moins une image | 1 de plus |
 
 Les montants suivent l’effort, avec les mêmes repères que les autres projets reliés à
-ZIKAK : 3 pour un compte ou un commentaire, environ 1 par euro dépensé. Sur le site,
+ZIKAK : 3 pour un compte ou un commentaire, 5 par euro dépensé. Sur le site,
 les points s’appellent toujours « ZIKAK ».
 
-- Un avis sur son propre lieu et un contenu au-delà du plafond sont publiés sans point.
+- Aucun plafond : chaque contribution compte.
+- Un avis sur son propre lieu est publié sans point.
 - Un avis ne peut pas être modifié dans l’application. Aucun recalcul n’existe.
 - Masquer un contenu retire ses points, le rétablir les rend. Masquer un lieu ne
   retire rien aux auteurs de ses avis.
@@ -39,6 +40,9 @@ Variables réservées au serveur, au runtime uniquement :
 - `ZIKAK_APPLICATION_ID` : `shootareas-dev` avec une clé Clerk de test,
   `shootareas-prod` avec une clé Clerk live, `shootareas-local` pour un essai local ;
 - `ZIKAK_INTEGRATION_TOKEN`, jeton propre à cette application, au moins 32 octets aléatoires.
+
+La PROD envoie vers `https://api-zikak-dev.marvinl.com` : malgré son nom, cette instance
+porte les vraies données et deviendra la PROD de ZIKAK.
 
 1. Côté ZIKAK, ajouter la même application et le même jeton à `ZIKAK_INTEGRATION_CLIENTS`,
    puis redémarrer son API.
@@ -69,7 +73,7 @@ bun run points retry --target <base>
 ```
 
 La commande agit sur la base de `DATABASE_URL`. Une écriture exige de confirmer cette
-base avec `--target`. Sans `--apply`, `backfill` simule. Il ignore les plafonds et
+base avec `--target`. Sans `--apply`, `backfill` simule. Il
 repère les comptes, lieux et avis visibles encore absents du journal. Si l’envoi est actif,
 les points rattrapés partent ensuite vers ZIKAK.
 
