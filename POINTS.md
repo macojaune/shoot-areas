@@ -17,7 +17,7 @@ pour les actions suivantes.
 | Avis avec au moins une image | 1 de plus |
 
 Les montants suivent l’effort, avec les mêmes repères que les autres projets reliés à
-ZIKAK : 3 pour un compte ou un commentaire, environ 1 par euro dépensé. Sur le site,
+ZIKAK : 3 pour un compte ou un commentaire, 5 par euro dépensé. Sur le site,
 les points s’appellent toujours « ZIKAK ».
 
 - Aucun plafond : chaque contribution compte.
@@ -40,6 +40,9 @@ Variables réservées au serveur, au runtime uniquement :
 - `ZIKAK_APPLICATION_ID` : `shootareas-dev` avec une clé Clerk de test,
   `shootareas-prod` avec une clé Clerk live, `shootareas-local` pour un essai local ;
 - `ZIKAK_INTEGRATION_TOKEN`, jeton propre à cette application, au moins 32 octets aléatoires.
+
+La PROD envoie vers `https://api-zikak-dev.marvinl.com` : malgré son nom, cette instance
+porte les vraies données et deviendra la PROD de ZIKAK.
 
 1. Côté ZIKAK, ajouter la même application et le même jeton à `ZIKAK_INTEGRATION_CLIENTS`,
    puis redémarrer son API.
