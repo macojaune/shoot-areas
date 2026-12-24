@@ -25,12 +25,12 @@ import { navigationUrl } from "~/lib/utils"
 import { getPlaceBySlug } from "~/server/places"
 
 export const Route = createFileRoute("/lieux/$slug")({
-  head: ({ loaderData }) => loaderData ? shareHead(loaderData.place) : {},
   loader: async ({ params }) => {
     const place = await getPlaceBySlug({ data: { slug: params.slug } })
     if (!place) throw notFound()
     return { place }
   },
+  head: ({ loaderData }) => loaderData ? shareHead(loaderData.place) : {},
   notFoundComponent: () => (
     <main className="mx-auto max-w-3xl px-5 py-16 text-center">
       <h1 className="display-title text-5xl">Spot introuvable</h1>
