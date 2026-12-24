@@ -1,5 +1,6 @@
 import { createIsomorphicFn } from "@tanstack/react-start"
 import { getRequestUrl } from "@tanstack/react-start/server"
+import { siteHosts } from "./site"
 
 const hostname = createIsomorphicFn()
   .server(() => getRequestUrl({ xForwardedHost: true }).hostname)
@@ -8,9 +9,7 @@ const hostname = createIsomorphicFn()
 type Spot = { id: number; slug: string; title: string; city: string; country: string }
 
 export function shareHead(page: "home" | "spots" | Spot) {
-  const origin = hostname() === "dev-shootareas.marvinl.com"
-    ? "https://dev-shootareas.marvinl.com"
-    : "https://shootareas.marvinl.com"
+  const origin = "https://" + (hostname() === siteHosts.dev ? siteHosts.dev : siteHosts.prod)
   const { title, description, path, image, alt } = typeof page === "object"
     ? {
         title: `${page.title} · Shootareas`,

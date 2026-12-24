@@ -16,11 +16,16 @@ const raw = {
 test("sends only allowed measurements and anonymous routes", () => {
   const event = cleanEvent(raw, location)
   expect(event?.properties).toMatchObject({
-    $pathname: "/eclaireurs/:userId", has_query: true, result_count: 7, $process_person_profile: false,
+    $pathname: "/eclaireurs/:userId", has_query: true, result_count: 7, $process_person_profile: false, environment: "prod",
   })
   expect(JSON.stringify(event)).not.toContain("private")
   expect(cleanEvent(raw, new URL("https://example.test/lieux/private"))?.properties.$pathname).toBe("/lieux/:slug")
   for (const event of ["$identify", "$autocapture", "$exception", "unknown", "toString"]) {
     expect(cleanEvent({ ...raw, event }, location)).toBeNull()
   }
+})
+
+test("labels DEV separately from unknown origins", () => {
+  expect(cleanEvent(raw, new URL("https://dev-shootareas.marvinl.com"))?.properties.environment).toBe("dev")
+  expect(cleanEvent(raw, new URL("https://example.test"))?.properties.environment).toBe("other")
 })

@@ -1,4 +1,5 @@
 import { getPostHogClient } from "~/utils/posthog-server"
+import { siteEnvironment } from "~/lib/site"
 
 type Contribution =
   | { action: "account_created"; pointsEarned: number }
@@ -10,11 +11,12 @@ export async function captureContribution(data: Contribution) {
     const client = getPostHogClient()
     if (!client) return
     const distinctId = crypto.randomUUID()
+    const environment = siteEnvironment(process.env.COOLIFY_FQDN)
     const capture = (event: string, properties: Record<string, number | string>) =>
       client.capture({
         distinctId,
         event,
-        properties: { ...properties, $process_person_profile: false, $geoip_disable: true },
+        properties: { ...properties, environment, $process_person_profile: false, $geoip_disable: true },
       })
     if (data.action === "account_created") {
       capture(data.action, {})

@@ -1,4 +1,5 @@
 import posthog, { type CaptureResult } from "posthog-js"
+import { siteEnvironment } from "./site"
 
 const token = import.meta.env.VITE_PUBLIC_POSTHOG_PROJECT_TOKEN ?? ""
 const host = import.meta.env.VITE_PUBLIC_POSTHOG_HOST || "https://eu.i.posthog.com"
@@ -29,12 +30,13 @@ function pagePath(path: string) {
     .includes(path) ? path : "/other"
 }
 
-export function cleanEvent(event: CaptureResult | null, location: Pick<Location, "origin" | "pathname">) {
+export function cleanEvent(event: CaptureResult | null, location: Pick<Location, "origin" | "pathname" | "hostname">) {
   if (!event || !Object.hasOwn(fields, event.event)) return null
   const { uuid, timestamp, properties } = event
   const pathname = pagePath(location.pathname)
   const safe: Record<string, unknown> = {
     token: properties.token,
+    environment: siteEnvironment(location.hostname),
     distinct_id: visitId,
     $process_person_profile: false,
     $geoip_disable: true,

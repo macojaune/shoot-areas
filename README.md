@@ -130,6 +130,10 @@ Le serveur lit au démarrage les valeurs du même projet pour les publications.
 - `POSTHOG_PROJECT_TOKEN`
 - `POSTHOG_HOST=https://eu.i.posthog.com`
 
+Le projet PostHog est commun à DEV et PROD. Filtrer sur `environment` pour
+isoler `dev` ou `prod`. Ce champ vient du domaine côté navigateur et de
+`COOLIFY_FQDN` côté serveur. Les autres hôtes sont marqués `other`.
+
 Le navigateur mesure les pages, les fiches (`spot_viewed`), les filtres
 (`spots_filtered`), les itinéraires et les liens sortants. Le lien du pied de page
 vers Maco’misyon envoie uniquement `macomisyon_clicked`. La mesure exclut les saisies,
