@@ -8,6 +8,7 @@ import { Input } from "~/components/ui/input"
 import { Label } from "~/components/ui/label"
 import { PlaceCard } from "~/components/place-card"
 import { PlaceMap } from "~/components/place-map"
+import { shareHead } from "~/lib/share"
 import {
   listCategories,
   listPlaces,
@@ -17,6 +18,7 @@ import {
 } from "~/server/places"
 
 export const Route = createFileRoute("/spots")({
+  head: () => shareHead("spots"),
   validateSearch: (search) => listPlacesFilterSchema.parse(search),
   loaderDeps: ({ search }) => search,
   loader: async ({ deps }) => {

@@ -6,12 +6,14 @@ import { PlaceCard } from "~/components/place-card"
 import { PlaceMap } from "~/components/place-map"
 import { FeaturedSpot } from "~/components/featured-spot"
 import { selectHomePlaces } from "~/lib/home-places"
+import { shareHead } from "~/lib/share"
 import {
   listCategories,
   listPlaces,
 } from "~/server/places"
 
 export const Route = createFileRoute("/")({
+  head: () => shareHead("home"),
   loader: async () => {
     const [allPlaces, categories] = await Promise.all([
       listPlaces({ data: {} }),

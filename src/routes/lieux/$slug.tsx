@@ -20,10 +20,12 @@ import {
   SpotReviews,
 } from "~/components/spot-reviews"
 import { formatPoints } from "~/lib/points"
+import { shareHead } from "~/lib/share"
 import { navigationUrl } from "~/lib/utils"
 import { getPlaceBySlug } from "~/server/places"
 
 export const Route = createFileRoute("/lieux/$slug")({
+  head: ({ loaderData }) => loaderData ? shareHead(loaderData.place) : {},
   loader: async ({ params }) => {
     const place = await getPlaceBySlug({ data: { slug: params.slug } })
     if (!place) throw notFound()
