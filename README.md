@@ -131,7 +131,8 @@ Le serveur lit au démarrage les valeurs du même projet pour les publications.
 - `POSTHOG_HOST=https://eu.i.posthog.com`
 
 Le navigateur mesure les pages, les fiches (`spot_viewed`), les filtres
-(`spots_filtered`), les itinéraires et les liens sortants. Il exclut les saisies,
+(`spots_filtered`), les itinéraires et les liens sortants. Le lien du pied de page
+vers Maco’misyon envoie uniquement `macomisyon_clicked`. La mesure exclut les saisies,
 les URL complètes, les identifiants Clerk, les profils et les relectures de session.
 L’identifiant aléatoire du navigateur reste en mémoire. Le refus PostHog, Do Not
 Track ou Global Privacy Control désactive aussi la mesure des contributions.

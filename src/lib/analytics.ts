@@ -16,6 +16,7 @@ const fields = {
   spot_navigation_clicked: ["place_id"],
   spots_filtered: ["has_query", "by_category", "by_country", "by_city", "by_sort", "result_count"],
   outbound_link_clicked: [],
+  macomisyon_clicked: [],
   contributor_profile_updated: ["social_link_count", "has_bio"],
 } as const
 
@@ -81,7 +82,7 @@ export function captureOutboundLink(target: EventTarget | null) {
   const link = target instanceof Element ? target.closest("a") : null
   if (!link || link.dataset.directions || link.origin === window.location.origin ||
     !["https:", "http:"].includes(link.protocol)) return
-  posthog.capture("outbound_link_clicked", {}, { send_instantly: true })
+  posthog.capture(link.dataset.macomisyon ? "macomisyon_clicked" : "outbound_link_clicked", {}, { send_instantly: true })
 }
 
 export { posthog }

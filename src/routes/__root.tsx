@@ -121,6 +121,15 @@ function RootDocument({ children }: { children: React.ReactNode }) {
                     <Link to="/a-propos">À propos</Link>
                     <Link to="/contact">Contact</Link>
                     <Link to="/mentions-legales">Mentions légales</Link>
+                    <a
+                      href="https://macojaune.com/macomisyon"
+                      target="_blank"
+                      rel="noreferrer"
+                      data-macomisyon="true"
+                      className="text-paper/80 hover:text-sun hover:underline"
+                    >
+                      Maco’misyon
+                    </a>
                   </nav>
                   <p className="brand-mark order-1 text-center text-3xl md:order-2 md:text-4xl">
                     Shootareas <span className="font-sans text-base">© 2026</span>
