@@ -86,7 +86,6 @@ function ProfilePage() {
         has_bio: Boolean(nextProfile.bio),
       })
     } catch (error) {
-      posthog.captureException(error)
       setStatus("error")
       setMessage(
         error instanceof Error ? error.message : "Le profil n'a pas pu être enregistré."

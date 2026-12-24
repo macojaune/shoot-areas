@@ -1,7 +1,7 @@
 import { Show } from "@clerk/tanstack-react-start"
 import { Link, useLocation, useRouter } from "@tanstack/react-router"
 import { useServerFn } from "@tanstack/react-start"
-import { usePostHog } from "@posthog/react"
+import { analyticsHeaders } from "~/lib/analytics"
 import { Plus, Star, Trash2, Upload } from "lucide-react"
 import * as React from "react"
 import { Button } from "~/components/ui/button"
@@ -248,7 +248,6 @@ function ReviewComposer({ placeId }: { placeId: number }) {
 
 function ReviewForm({ placeId }: { placeId: number }) {
   const router = useRouter()
-  const posthog = usePostHog()
   const submitReview = useServerFn(createSpotReview)
   const requestImageUpload = useServerFn(createImageUpload)
   const [rating, setRating] = React.useState(5)
@@ -312,6 +311,7 @@ function ReviewForm({ placeId }: { placeId: number }) {
 
     try {
       const { pointsEarned } = await submitReview({
+        headers: analyticsHeaders(),
         data: {
           placeId,
           rating,
@@ -337,7 +337,6 @@ function ReviewForm({ placeId }: { placeId: number }) {
       setStatus("success")
       setMessage(`Ta contribution est publiée.${pointsEarned > 0 ? ` +${formatPoints(pointsEarned)}.` : ""}`)
     } catch (error) {
-      posthog.captureException(error)
       setStatus("error")
       setMessage(
         error instanceof Error ? error.message : "La contribution n'a pas pu être publiée."

@@ -1,7 +1,7 @@
 import { useForm } from "@tanstack/react-form"
 import { useRouter } from "@tanstack/react-router"
 import { useServerFn } from "@tanstack/react-start"
-import { usePostHog } from "@posthog/react"
+import { analyticsHeaders } from "~/lib/analytics"
 import { MapPin, Plus, Trash2, Upload } from "lucide-react"
 import * as React from "react"
 import { Button } from "~/components/ui/button"
@@ -68,7 +68,6 @@ export function PlaceForm({
   initialDraft?: PlaceDraft
 }) {
   const router = useRouter()
-  const posthog = usePostHog()
   const submitPlace = useServerFn(createPlace)
   const requestImageUpload = useServerFn(createImageUpload)
   const [selectedCategories, setSelectedCategories] = React.useState<string[]>([])
@@ -152,14 +151,13 @@ export function PlaceForm({
       }
 
       try {
-        const place = await submitPlace({ data: payload })
+        const place = await submitPlace({ data: payload, headers: analyticsHeaders() })
         await router.navigate({
           to: "/lieux/$slug",
           params: { slug: place.slug },
           state: { pointsEarned: place.pointsEarned },
         })
       } catch (error) {
-        posthog.captureException(error)
         setSubmitError(
           error instanceof Error
             ? error.message
@@ -239,11 +237,6 @@ export function PlaceForm({
       }
 
       updateImage(index, "externalUrl", publicUrl)
-      posthog.capture('image_uploaded', {
-        image_index: index,
-        file_type: file.type,
-        file_size_kb: Math.round(file.size / 1024),
-      })
     } catch (error) {
       setUploadError(
         error instanceof Error ? error.message : "L'image n'a pas pu être envoyée."

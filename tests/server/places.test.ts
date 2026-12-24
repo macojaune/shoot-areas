@@ -280,11 +280,13 @@ describe("publication integrity", () => {
     const review = await handlers.createSpotReviewHandler(reviewInput(place.id))
     expect(review.id).toBeGreaterThan(0)
     expect(await db.select().from(schema.placeReviews)).toHaveLength(1)
-    expect(analyticsCaptureCalls).toBe(2)
+    // The place earns points, the review on one's own place does not.
+    const calls = failure === "flush" ? 3 : 2
+    expect(analyticsCaptureCalls).toBe(calls)
     expect(analyticsFlushCalls).toBe(failure === "flush" ? 2 : 0)
     await expect(handlers.createSpotReviewHandler(reviewInput(place.id))).rejects.toThrow("déjà publié")
     await expect(handlers.createSpotReviewHandler(reviewInput(999_999))).rejects.toThrow("n'existe plus")
-    expect(analyticsCaptureCalls).toBe(2)
+    expect(analyticsCaptureCalls).toBe(calls)
   })
 
   test("invalid coordinates and invalid reviews fail input validation", () => {

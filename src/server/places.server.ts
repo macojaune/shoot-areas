@@ -1,5 +1,5 @@
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm"
-import { getPostHogClient } from "~/utils/posthog-server"
+import { captureContribution } from "./contribution-analytics.server"
 import { slugify } from "~/lib/utils"
 import {
   getContributorProfileForUser,
@@ -30,22 +30,6 @@ import type {
   PlaceListItem,
   SpotImage,
 } from "~/server/places"
-
-async function capturePublicationEvent(event: {
-  distinctId: string
-  event: string
-  properties: Record<string, unknown>
-}) {
-  try {
-    const posthog = getPostHogClient()
-    if (!posthog) return
-    posthog.capture(event)
-    await posthog.flush()
-  } catch {
-    // The publication has committed; analytics must not turn it into a failed submission.
-    console.warn("L’événement de publication PostHog n’a pas pu être envoyé.")
-  }
-}
 
 async function getUniqueSlug(title: string, database: Pick<typeof db, "select">) {
   const base = slugify(title) || "spot"
@@ -302,20 +286,11 @@ export async function createPlaceHandler(data: CreatePlaceInput) {
     return { ...place, pointsEarned }
   })
 
-  await capturePublicationEvent({
-    distinctId: userId,
-    event: "spot_created_server",
-    properties: {
-      spot_slug: insertedPlace.slug,
-      spot_country: data.country,
-      spot_city: data.city,
-      category_count: data.categorySlugs.length,
-      image_count: cleanImages.length,
-      has_location: data.latitude !== null,
-      accessibility_level: data.accessibilityLevel,
-      crowd_level: data.crowdLevel,
-      is_public_place: data.isPublicPlace,
-    },
+  await captureContribution({
+    action: "spot_created_server",
+    placeId: insertedPlace.id,
+    imageCount: cleanImages.length,
+    pointsEarned: insertedPlace.pointsEarned,
   })
 
   return insertedPlace
@@ -402,23 +377,11 @@ export async function createSpotReviewHandler(data: CreateSpotReviewInput) {
     return { ...insertedReview, pointsEarned }
   })
 
-  await capturePublicationEvent({
-    distinctId: userId,
-    event: "review_submitted_server",
-    properties: {
-      place_id: data.placeId,
-      rating: data.rating,
-      content_length: data.content.length,
-      image_count: reviewImages.length,
-      has_observation: Boolean(
-        data.accessNotes ||
-          data.bestLight ||
-          data.bestPeriod ||
-          data.accessibilityLevel ||
-          data.crowdLevel ||
-          data.isPublicPlace !== null
-      ),
-    },
+  await captureContribution({
+    action: "review_submitted_server",
+    placeId: data.placeId,
+    imageCount: reviewImages.length,
+    pointsEarned: review.pointsEarned,
   })
 
   return review

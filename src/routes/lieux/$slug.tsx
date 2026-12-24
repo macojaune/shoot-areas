@@ -65,19 +65,17 @@ function PlacePage() {
   const { place } = Route.useLoaderData()
   const posthog = usePostHog()
 
-  // Capture spot_viewed once when the component mounts (top of the funnel)
+  const viewedId = React.useRef<number | null>(null)
   React.useEffect(() => {
-    posthog.capture('spot_viewed', {
-      spot_slug: place.slug,
-      spot_country: place.country,
-      spot_city: place.city,
+    if (viewedId.current === place.id) return
+    viewedId.current = place.id
+    posthog.capture("spot_viewed", {
+      place_id: place.id,
       category_count: place.categories.length,
       has_location: place.latitude !== null && place.longitude !== null,
       review_count: place.reviewCount,
     })
-    // We intentionally run this only once on mount — a pageview-style event
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [place, posthog])
 
   const navUrl = navigationUrl(place.latitude, place.longitude)
 
@@ -152,13 +150,8 @@ function PlacePage() {
                 href={navUrl}
                 target="_blank"
                 rel="noreferrer"
-                onClick={() =>
-                  posthog.capture('spot_navigation_clicked', {
-                    spot_slug: place.slug,
-                    spot_country: place.country,
-                    spot_city: place.city,
-                  })
-                }
+                data-directions="true"
+                onClick={() => posthog.capture("spot_navigation_clicked", { place_id: place.id })}
               >
                 <Navigation className="h-5 w-5" aria-hidden="true" />
                 Y aller
