@@ -118,16 +118,34 @@ livraison la correspondance branche/commit/runtime ; une PR seule ne déploie pa
 
 ## Analytics PostHog
 
-Configure the PostHog project token for browser capture and server-side events:
+Dans Coolify, fournir les deux variables publiques **au build Vite**. Le HTML
+et le navigateur utilisent cette même configuration dès le premier chargement.
+Une modification exige de reconstruire l’application.
 
 - `VITE_PUBLIC_POSTHOG_PROJECT_TOKEN`
 - `VITE_PUBLIC_POSTHOG_HOST=https://eu.i.posthog.com`
+
+Le serveur lit au démarrage les valeurs du même projet pour les publications.
+
 - `POSTHOG_PROJECT_TOKEN`
 - `POSTHOG_HOST=https://eu.i.posthog.com`
 
-The two token variables use the same PostHog project token. In Coolify, make them
-available at build time and runtime so the browser bundle and Nitro handlers are
-both configured.
+Le projet PostHog est commun à DEV et PROD. Filtrer sur `environment` pour
+isoler `dev` ou `prod`. Ce champ vient du domaine côté navigateur et de
+`COOLIFY_FQDN` côté serveur. Les autres hôtes sont marqués `other`.
+
+Le navigateur mesure les pages, les fiches (`spot_viewed`), les filtres
+(`spots_filtered`), les itinéraires et les liens sortants. Le lien du pied de page
+vers Maco’misyon envoie uniquement `macomisyon_clicked`. La mesure exclut les saisies,
+les URL complètes, les identifiants Clerk, les profils et les relectures de session.
+L’identifiant aléatoire du navigateur reste en mémoire. Le refus PostHog, Do Not
+Track ou Global Privacy Control désactive aussi la mesure des contributions.
+
+Après validation en base, le serveur regroupe par action avec un identifiant
+aléatoire neuf les événements `account_created` (première connexion d’un nouveau
+compte), `spot_created_server` ou `review_submitted_server`, `image_added`
+(somme de `image_count` pour compter les photos publiées) et `zikak_earned`
+(gain positif du journal local, en amont de la synchronisation).
 
 ## Images R2
 

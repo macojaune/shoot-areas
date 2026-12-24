@@ -10,19 +10,21 @@ import {
   createRootRoute,
 } from "@tanstack/react-router"
 import { useServerFn } from "@tanstack/react-start"
-import { PostHogProvider, usePostHog } from "@posthog/react"
+import { PostHogProvider } from "@posthog/react"
 import * as React from "react"
 import appCss from "~/styles/app.css?url"
 import { Button } from "~/components/ui/button"
 import { registerCurrentAccount } from "~/server/points"
 import { NavigationFeedback } from "~/components/navigation-feedback"
 import { isClerkClientConfigured } from "~/lib/clerk"
+import { analyticsHeaders, analyticsMeta, captureOutboundLink, posthog } from "~/lib/analytics"
 
 export const Route = createRootRoute({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
+      ...analyticsMeta,
       {
         title: "Shootareas",
       },
@@ -60,9 +62,6 @@ function RootComponent() {
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   const clerkConfigured = isClerkClientConfigured()
-  const posthogToken = import.meta.env.VITE_PUBLIC_POSTHOG_PROJECT_TOKEN ?? ""
-  const posthogHost =
-    import.meta.env.VITE_PUBLIC_POSTHOG_HOST || "https://eu.i.posthog.com"
 
   return (
     <html lang="fr">
@@ -70,18 +69,9 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        <PostHogProvider
-          apiKey={posthogToken}
-          options={{
-            api_host: posthogHost,
-            ui_host: "https://eu.posthog.com",
-            defaults: "2025-05-24",
-            capture_exceptions: true,
-            debug: import.meta.env.DEV,
-          }}
-        >
+        <PostHogProvider client={posthog}>
         <MaybeClerkProvider enabled={clerkConfigured}>
-          <div className="min-h-screen bg-paper text-ink">
+          <div className="min-h-screen bg-paper text-ink" onClickCapture={event => captureOutboundLink(event.target)}>
             <NavigationFeedback />
             <header className="border-b border-line bg-surface">
               <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-5 py-4 sm:gap-4">
@@ -131,6 +121,15 @@ function RootDocument({ children }: { children: React.ReactNode }) {
                     <Link to="/a-propos">À propos</Link>
                     <Link to="/contact">Contact</Link>
                     <Link to="/mentions-legales">Mentions légales</Link>
+                    <a
+                      href="https://macojaune.com/macomisyon"
+                      target="_blank"
+                      rel="noreferrer"
+                      data-macomisyon="true"
+                      className="text-paper/80 hover:text-sun hover:underline"
+                    >
+                      Maco’misyon
+                    </a>
                   </nav>
                   <p className="brand-mark order-1 text-center text-3xl md:order-2 md:text-4xl">
                     Shootareas <span className="font-sans text-base">© 2026</span>
@@ -143,7 +142,6 @@ function RootDocument({ children }: { children: React.ReactNode }) {
               </div>
             </footer>
           </div>
-          {clerkConfigured ? <PostHogUserIdentifier /> : null}
           {clerkConfigured ? <AccountRegistration /> : null}
         </MaybeClerkProvider>
         </PostHogProvider>
@@ -193,26 +191,6 @@ function AccountMenu({ clerkConfigured }: { clerkConfigured: boolean }) {
   )
 }
 
-/**
- * Identifies the authenticated Clerk user in PostHog so that client-side
- * sessions and server-side events can be correlated by the same distinct ID.
- * Rendered only when Clerk is configured and inside the ClerkProvider.
- */
-function PostHogUserIdentifier() {
-  const { isLoaded, isSignedIn, user } = useUser()
-  const posthog = usePostHog()
-
-  React.useEffect(() => {
-    if (!isLoaded || !posthog) return
-
-    if (isSignedIn && user) {
-      posthog.identify(user.id)
-    }
-  }, [isLoaded, isSignedIn, user?.id, posthog])
-
-  return null
-}
-
 /** Records the account once Clerk has signed the member in. Safe to repeat. */
 function AccountRegistration() {
   const { user } = useUser()
@@ -222,7 +200,7 @@ function AccountRegistration() {
   React.useEffect(() => {
     if (!userId) return
     // A failure stays silent: the next page load tries again.
-    void register().catch(() => undefined)
+    void register({ headers: analyticsHeaders() }).catch(() => undefined)
   }, [userId, register])
 
   return null

@@ -23,7 +23,13 @@ mock.module("@clerk/tanstack-react-start/server", () => ({
     },
   }),
 }))
-mock.module("../../src/utils/posthog-server", () => ({ getPostHogClient: () => null }))
+const events: { event: string; distinctId: string; properties: Record<string, unknown> }[] = []
+mock.module("../../src/utils/posthog-server", () => ({
+  getPostHogClient: () => ({
+    capture: (payload: typeof events[number]) => events.push(payload),
+    flush: async () => {},
+  }),
+}))
 
 const directory = await mkdtemp(join(tmpdir(), "shootareas-points-tests-"))
 const savedEnv = { ...process.env }
@@ -120,6 +126,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   viewerId = "user_alice"
+  events.length = 0
   clerkDown = false
   accountDates.clear()
   delete process.env.ADMIN_CLERK_USER_IDS
@@ -142,6 +149,21 @@ afterAll(async () => {
 })
 
 describe("local journal", () => {
+  test("counts committed contributions, published images and actual gains without identities or input text", async () => {
+    const place = await publishPlace("Confidentiel")
+    viewerId = "user_bob"
+    await publishReview(place.id, [image, image])
+    await expect(publishReview(place.id)).rejects.toThrow("déjà publié")
+    expect(events.map(e => e.event)).toEqual([
+      "spot_created_server", "zikak_earned", "review_submitted_server", "image_added", "zikak_earned",
+    ])
+    expect(events[1]?.properties.amount).toBe(PLACE)
+    expect(events[3]?.properties.image_count).toBe(2)
+    expect(events[4]?.properties.amount).toBe(PHOTO_REVIEW)
+    expect(new Set(events.map(e => e.distinctId)).size).toBe(2)
+    expect(JSON.stringify(events)).not.toMatch(/user_|Confidentiel|confidentiel|images.example|Retour fictif|Guadeloupe/)
+  })
+
   test("places, reviews and photos earn points once, without any ZIKAK configuration", async () => {
     const place = await publishPlace()
     expect(place.pointsEarned).toBe(pointsScale.place_published)
@@ -190,6 +212,7 @@ describe("local journal", () => {
     expect((await publishPlace()).pointsEarned).toBe(0)
     await points.registerCurrentAccountHandler()
     expect(await journal()).toHaveLength(0)
+    expect(events.map(e => e.event)).toEqual(["spot_created_server", "account_created"])
     expect((await places.getProfileDashboardHandler()).points).toBeNull()
   })
 
@@ -201,6 +224,7 @@ describe("local journal", () => {
     accountDates.set("user_old", Date.parse("2025-06-01"))
     await points.registerCurrentAccountHandler()
     expect(await journal()).toHaveLength(1)
+    expect(events.map(e => e.event)).toEqual(["account_created", "zikak_earned"])
     expect(await db.select().from(schema.memberAccounts)).toHaveLength(2)
     viewerId = null
     await points.registerCurrentAccountHandler()

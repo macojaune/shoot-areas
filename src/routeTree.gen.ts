@@ -22,6 +22,7 @@ import { Route as SignInSplatRouteImport } from './routes/sign-in.$'
 import { Route as LieuxSlugRouteImport } from './routes/lieux/$slug'
 import { Route as EclaireursUserIdRouteImport } from './routes/eclaireurs/$userId'
 import { Route as ApiAdminRouteImport } from './routes/api/admin'
+import { Route as ApiPartageImageRouteImport } from './routes/api/partage/$image'
 import { Route as ApiMacomisyonStudioRouteImport } from './routes/api/macomisyon/studio'
 
 const SpotsRoute = SpotsRouteImport.update({
@@ -89,6 +90,11 @@ const ApiAdminRoute = ApiAdminRouteImport.update({
   path: '/api/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPartageImageRoute = ApiPartageImageRouteImport.update({
+  id: '/api/partage/$image',
+  path: '/api/partage/$image',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMacomisyonStudioRoute = ApiMacomisyonStudioRouteImport.update({
   id: '/api/macomisyon/studio',
   path: '/api/macomisyon/studio',
@@ -110,6 +116,7 @@ export interface FileRoutesByFullPath {
   '/sign-in/$': typeof SignInSplatRoute
   '/sign-up/$': typeof SignUpSplatRoute
   '/api/macomisyon/studio': typeof ApiMacomisyonStudioRoute
+  '/api/partage/$image': typeof ApiPartageImageRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -126,6 +133,7 @@ export interface FileRoutesByTo {
   '/sign-in/$': typeof SignInSplatRoute
   '/sign-up/$': typeof SignUpSplatRoute
   '/api/macomisyon/studio': typeof ApiMacomisyonStudioRoute
+  '/api/partage/$image': typeof ApiPartageImageRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -143,6 +151,7 @@ export interface FileRoutesById {
   '/sign-in/$': typeof SignInSplatRoute
   '/sign-up/$': typeof SignUpSplatRoute
   '/api/macomisyon/studio': typeof ApiMacomisyonStudioRoute
+  '/api/partage/$image': typeof ApiPartageImageRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -161,6 +170,7 @@ export interface FileRouteTypes {
     | '/sign-in/$'
     | '/sign-up/$'
     | '/api/macomisyon/studio'
+    | '/api/partage/$image'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -177,6 +187,7 @@ export interface FileRouteTypes {
     | '/sign-in/$'
     | '/sign-up/$'
     | '/api/macomisyon/studio'
+    | '/api/partage/$image'
   id:
     | '__root__'
     | '/'
@@ -193,6 +204,7 @@ export interface FileRouteTypes {
     | '/sign-in/$'
     | '/sign-up/$'
     | '/api/macomisyon/studio'
+    | '/api/partage/$image'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -210,6 +222,7 @@ export interface RootRouteChildren {
   SignInSplatRoute: typeof SignInSplatRoute
   SignUpSplatRoute: typeof SignUpSplatRoute
   ApiMacomisyonStudioRoute: typeof ApiMacomisyonStudioRoute
+  ApiPartageImageRoute: typeof ApiPartageImageRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -305,6 +318,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/partage/$image': {
+      id: '/api/partage/$image'
+      path: '/api/partage/$image'
+      fullPath: '/api/partage/$image'
+      preLoaderRoute: typeof ApiPartageImageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/macomisyon/studio': {
       id: '/api/macomisyon/studio'
       path: '/api/macomisyon/studio'
@@ -330,6 +350,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignInSplatRoute: SignInSplatRoute,
   SignUpSplatRoute: SignUpSplatRoute,
   ApiMacomisyonStudioRoute: ApiMacomisyonStudioRoute,
+  ApiPartageImageRoute: ApiPartageImageRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

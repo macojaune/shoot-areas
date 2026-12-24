@@ -2,6 +2,7 @@ import { clerkClient } from "@clerk/tanstack-react-start/server"
 import { and, eq, isNull, sql } from "drizzle-orm"
 import { pointsScale } from "~/lib/points"
 import { getOptionalAuth } from "~/server/auth.server"
+import { captureContribution } from "./contribution-analytics.server"
 import { db } from "~/server/db/client"
 import {
   memberAccounts,
@@ -157,17 +158,25 @@ export async function registerCurrentAccountHandler() {
     .insert(memberAccounts)
     .values({ clerkUserId: userId, accountCreatedAt, firstSeenAt: new Date().toISOString() })
     .onConflictDoNothing()
-  if (!earnsPoints(userId) || accountCreatedAt < await journalStartedAt()) {
+    .returning({ id: memberAccounts.clerkUserId })
+  if (accountCreatedAt < await journalStartedAt()) {
     await account
     return
   }
+  if (!earnsPoints(userId)) {
+    const [created] = await account
+    if (created) await captureContribution({ action: "account_created", pointsEarned: 0 })
+    return
+  }
   // A batch is one transaction, without holding it open across several round trips.
-  await db.batch([
+  const [[created], [award]] = await db.batch([
     account,
     db.insert(pointEntries)
       .values(accountEntry(userId, accountCreatedAt))
-      .onConflictDoNothing({ target: pointEntries.reference }),
+      .onConflictDoNothing({ target: pointEntries.reference })
+      .returning({ amount: pointEntries.amount }),
   ])
+  if (created) await captureContribution({ action: "account_created", pointsEarned: award?.amount ?? 0 })
 }
 
 /** null when this member does not take part. */

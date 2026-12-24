@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate, useRouterState } from "@tanstack/react-router"
 import { LoaderCircle, Search, SlidersHorizontal, Tag, X } from "lucide-react"
-import { useState, type FormEvent, type ReactNode } from "react"
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
+import { usePostHog } from "@posthog/react"
 import { Badge } from "~/components/ui/badge"
 import { Button } from "~/components/ui/button"
 import { Card } from "~/components/ui/card"
@@ -8,6 +9,7 @@ import { Input } from "~/components/ui/input"
 import { Label } from "~/components/ui/label"
 import { PlaceCard } from "~/components/place-card"
 import { PlaceMap } from "~/components/place-map"
+import { shareHead } from "~/lib/share"
 import {
   listCategories,
   listPlaces,
@@ -17,6 +19,7 @@ import {
 } from "~/server/places"
 
 export const Route = createFileRoute("/spots")({
+  head: () => shareHead("spots"),
   validateSearch: (search) => listPlacesFilterSchema.parse(search),
   loaderDeps: ({ search }) => search,
   loader: async ({ deps }) => {
@@ -33,6 +36,23 @@ export const Route = createFileRoute("/spots")({
 function SpotsPage() {
   const { allPlaces, places, categories, filters } = Route.useLoaderData()
   const search = Route.useSearch()
+  const posthog = usePostHog()
+  const lastFilter = useRef<string | null>(null)
+  useEffect(() => {
+    const key = JSON.stringify(filters)
+    if (lastFilter.current === key) return
+    const first = lastFilter.current === null
+    lastFilter.current = key
+    if (first && !Object.values(filters).some(Boolean)) return
+    posthog.capture("spots_filtered", {
+      has_query: Boolean(filters.query),
+      by_category: Boolean(filters.category),
+      by_country: Boolean(filters.country),
+      by_city: Boolean(filters.city),
+      by_sort: Boolean(filters.sort),
+      result_count: places.length,
+    })
+  }, [filters, places.length, posthog])
   const isFiltering = useRouterState({
     select: (state) => state.isLoading && state.location.pathname === "/spots",
   })
